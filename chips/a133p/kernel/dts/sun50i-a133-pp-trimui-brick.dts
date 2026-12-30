@@ -362,11 +362,13 @@
  * The Bluetooth half of the XR829, over H4. Its reset is PL2 and its wake line
  * PL4, both driven from user space by the program that loads its firmware
  * (PaperPlane's ppxrbt), as there is no driver for it: the UART stays a tty.
- * RTS and CTS are wired (PG8, PG9), but the chip leaves CTS floating.
+ * All four pins, though the UART runs without flow control: the vendor's tool
+ * turns it on for the chip's firmware, which may wait for RTS (an open port
+ * asserts it). CTS floats on the TrimUI Smart Pro.
  */
 &uart1 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&uart1_pg_2pins>;
+	pinctrl-0 = <&uart1_pg_pins>;
 	status = "okay";
 };
 
@@ -631,11 +633,6 @@
 		       "PD5", "PD6", "PD7", "PD8", "PD9";
 		function = "dsi0";
 		drive-strength = <40>;
-	};
-
-	uart1_pg_2pins: uart1-pg-2pins {
-		pins = "PG6", "PG7";
-		function = "uart1";
 	};
 };
 

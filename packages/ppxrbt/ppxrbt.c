@@ -602,24 +602,31 @@ static int hci_bringup(const struct opts *o)
 {
 	static const uint8_t baud[] = { 0x60, 0xe3, 0x16, 0x00 };	/* 1500000, LE */
 	uint8_t addr[9] = { 2, 0, 6 };
-	int okr = 0;
+	const struct { speed_t baud; int flow; } starts[] = {
+		{ B115200, o->flow }, { B1500000, o->flow }, { B115200, !o->flow },
+	};
+	int okr = 0, flow = o->flow;
 
 	msleep(300);	/* firmware boot time: a reset sent after only ~15 ms is lost */
-	set_baud(B115200, o->flow);
-	msleep(10);
 
-	fprintf(stderr, "== HCI\n");
-	for (int t = 0; t < 3 && !okr; t++) {
-		if (t)
-			fprintf(stderr, "HCI reset retry\n");
-		okr = !hci_cmd(HCI_OP_RESET, NULL, 0, "HCI reset");
+	/* It starts at the ROM's rate; the rest is for a chip that is reported not to answer */
+	for (unsigned int i = 0; i < sizeof(starts) / sizeof(*starts) && !okr; i++) {
+		int m = 0;
+
+		set_baud(starts[i].baud, starts[i].flow);
+		msleep(10);
+		ioctl(fd, TIOCMGET, &m);
+		fprintf(stderr, "== HCI, start %u: RTS %d CTS %d\n", i, !!(m & TIOCM_RTS), !!(m & TIOCM_CTS));
+		for (int t = 0; t < 2 && !okr; t++)
+			okr = !hci_cmd(HCI_OP_RESET, NULL, 0, "HCI reset");
+		flow = starts[i].flow;
 	}
 	if (!okr) {
 		fprintf(stderr, "HCI reset failed\n");
 		return -1;
 	}
 	hci_cmd(HCI_OP_XR_SET_BAUD, baud, sizeof(baud), "vendor baud");
-	set_baud(B1500000, o->flow);
+	set_baud(B1500000, flow);
 	msleep(100);
 	if (o->have_bdaddr) {
 		memcpy(addr + 3, o->bdaddr, 6);
@@ -736,6 +743,9 @@ static int open_uart(const char *dev)
 		perror(dev);
 		return -1;
 	}
+	int rts = TIOCM_RTS;
+
+	ioctl(fd, TIOCMBIS, &rts);	/* the chip may send */
 	return 0;
 }
 
