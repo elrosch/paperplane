@@ -438,6 +438,8 @@ write_summary() {
 take_lock() {
     local n
     n=0
+    # Wi-Fi's folder, where the chip lock is, is not there before Wi-Fi's first use in a boot.
+    [ -d "${1%/*}" ] || mkdir -p "${1%/*}" 2>/dev/null
     while ! mkdir "$1" 2>/dev/null; do
         read_first_line "$1/pid"
         if is_uint "$LINE"; then
@@ -448,7 +450,7 @@ take_lock() {
             fi
         elif [ "$n" -ge 20 ] && [ $(( n % 20 )) -eq 0 ]; then
             rm -rf "$1"
-            continue
+            mkdir "$1" 2>/dev/null && break
         fi
         [ "$n" -ge "$2" ] && return 1
         [ -n "${3:-}" ] && superseded && return 1
