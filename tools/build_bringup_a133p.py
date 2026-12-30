@@ -8,8 +8,7 @@ python3 -I. Never writes a card.
 For the first boots of a new chip, before image/boot/ has a module for it: the card layout, the root's staging, the file
 systems and the device facts are the image builder's own (image/common.py, image/devicedata.py), but the inputs are
 taken as given, not checked against pins or locks. So it is a test image, never a release: its build id starts with
-"tb-", its menu says DIAGNOSTIC IMAGE, it writes a boot record on every boot (pp_testlog=1), and it has a root shell on
-the USB port (chips/a133p/bringup/overlay).
+"tb-", its text menu says DIAGNOSTIC IMAGE, and it has a root shell on the USB port (chips/a133p/bringup/overlay).
 
   --loader      u-boot-sunxi-with-spl.bin (tools/build_loader_a133p.sh)
   --kernel      a folder with Image, Image.lz4 and trimui-brick.dtb (tools/build_kernel.sh a133p b1)
@@ -19,8 +18,8 @@ the USB port (chips/a133p/bringup/overlay).
   --root        a folder merged over the root: a frontend (frontend/<name>/), its libraries, the network tools
   --modules     a folder with lib/modules/<release>/ (make modules_install), with modules.dep
   --frontend    start this frontend of --root instead of the text menu, which stays in the image as its fallback
-  --firmware    a folder merged into /lib/firmware. With xr829/ and the modules, Wi-Fi is on. The XR829's files have no
-                licence to pass them on: an image with them is for the owner of the handheld they came from
+  --firmware    a folder merged into /lib/firmware. With xr829/ and the modules, Wi-Fi is on, and Bluetooth when
+                --root has its programs. The XR829's files have no licence to pass them on: an image with them is for the owner of the handheld they came from
 """
 import argparse
 import hashlib
@@ -36,6 +35,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.dont_write_bytecode = True
+from image import bluetooth  # noqa: E402
 from image import common  # noqa: E402
 from image import devicedata  # noqa: E402
 from image import wireless  # noqa: E402
@@ -129,6 +129,35 @@ def wifi_conf(record, modules):
     return wireless.device_conf(record, trees, True, os.path.relpath(DEVICE, ROOT) + " wireless")
 
 
+def bt_conf(record, wifi, modules):
+    """/etc/ppbt/device.conf (image/bluetooth.py device_conf) for a chip without lines for ppbt and with a program that
+    loads its firmware."""
+    release = release_of(modules)
+    folder = os.path.join("lib/modules", release)
+    for m in record["modules"]:
+        if not os.path.isfile(os.path.join(modules, folder, m["path"])):
+            raise common.BuildError(f"no {m['path']} for Bluetooth in {modules}")
+    names = [m["name"] for m in record["modules"]]
+    lines = [f"# Written by tools/build_bringup_a133p.py from {os.path.relpath(DEVICE, ROOT)} bt_chip. ppbt sources it.",
+             f"PPBT_CHIP={record['chip']}",
+             f"PPBT_UART={record['uart']}",
+             "# The Wi-Fi host powers the chip, Bluetooth too. ppbt binds it while Bluetooth is on.",
+             f"PPBT_HOST={wifi['host']}",
+             "PPBT_HOST_MATCH=v{}d{}".format(*wifi["sdio_id"].upper().split(":")),
+             "# The program that loads the chip's firmware and makes hci0 (packages/ppxrbt).",
+             f"PPBT_ATTACH={record['attach']}",
+             f"PPBT_RADIO_MODULE={record['radio_module']}",
+             "PPBT_RELEASE=",
+             'read -r PPBT_RELEASE _ 2>/dev/null <"${PROC:-/proc}/sys/kernel/osrelease" || :',
+             "case $PPBT_RELEASE in",
+             f"    {release})",
+             f"        PPBT_MODULES=\"{' '.join(names)}\"",
+             "        PPBT_MODULE_FILES=\"" + " ".join(f"/{folder}/{m['path']}" for m in record["modules"]) + "\"",
+             "        ;;",
+             "    *)", "        PPBT_RELEASE=", "        PPBT_MODULES=", "        PPBT_MODULE_FILES=", "        ;;", "esac"]
+    return "\n".join(lines + [f'PPBT_PARAMS_{n}=""' for n in names]) + "\n"
+
+
 def build(args):
     with open(DEVICE) as fh:
         spec = json.load(fh)
@@ -138,6 +167,11 @@ def build(args):
     wifi = bool(args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")))
     if wifi:  # derived from data.wireless, which this device has not yet (wifi_chip); without it the menu hides Wi-Fi
         facts["PP_CAP_WIFI"] = "1"
+    bt = wifi and os.path.isfile(os.path.join(args.firmware, spec["bt_chip"]["firmware"])) and bool(args.root) and all(
+        os.path.isfile(os.path.join(args.root, p)) for p in bluetooth.BT_PROGRAMS
+        + (bluetooth.BT_AGENT_PATH, "usr/sbin/" + spec["bt_chip"]["attach"]))
+    if bt:
+        facts["PP_CAP_BLUETOOTH"] = "1"
     common.check_device_facts(facts, os.path.relpath(DEVICE, ROOT))
 
     loader, tree = read(args.loader), read(os.path.join(args.kernel, "trimui-brick.dtb"))
@@ -213,6 +247,13 @@ def build(args):
             with open(os.path.join(stage, "etc/ppwifi/device.conf"), "w") as fh:
                 fh.write(wifi_conf(spec["wifi_chip"], args.modules))
             os.symlink(common.RESOLV_CONF_TARGET, os.path.join(stage, "etc/resolv.conf"))
+        if bt:
+            os.makedirs(os.path.join(stage, "etc/ppbt"), exist_ok=True)
+            with open(os.path.join(stage, bluetooth.BT_DEVICE_CONF), "w") as fh:
+                fh.write(bt_conf(spec["bt_chip"], spec["wifi_chip"], args.modules))
+            link = os.path.join(stage, bluetooth.BT_STORE_LINK)
+            os.makedirs(os.path.dirname(link), exist_ok=True)
+            os.symlink(bluetooth.BT_STORE_TARGET, link)
         common.stage_system_boot(stage, {kernel_name: kernel, "trimui-brick.dtb": tree,
                                          "extlinux/extlinux.conf": conf})
         common.finish_stage(stage)

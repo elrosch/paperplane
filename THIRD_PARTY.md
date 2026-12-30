@@ -28,6 +28,7 @@ forbids asking for donations for a project that uses it.
 | h700-suspend-stub | GPL-2.0-or-later | https://github.com/MagnominusGit/h700-suspend-stub |
 | ROCKNIX U-Boot and TF-A patches and configurations | GPL-2.0-or-later; BSD-3-Clause | https://github.com/ROCKNIX/distribution |
 | Trusted Firmware-A 5f1b5d6d (A133P bring-up) | BSD-3-Clause | https://github.com/ARM-software/arm-trusted-firmware |
+| `xr829_bt_up` of the Trimui-Squeezers' mainline port, changed, `packages/ppxrbt/` (A133P bring-up) | GPL-2.0-only | https://github.com/GetTuh/trimui-a133-mainline-port |
 | TetsuOS (iDentitY4) U-Boot and TF-A patches for the TrimUI Brick, `chips/a133p/loader/patches/` | GPL-2.0-or-later; BSD-3-Clause | https://github.com/iDentitY4/TetsuOS |
 
 The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned by SHA-256 in
