@@ -25,6 +25,7 @@
 	compatible = "trimui,brick", "allwinner,sun50i-a100";
 
 	aliases {
+		ethernet0 = &wifi;
 		mmc0 = &mmc0;
 		serial0 = &uart0;
 	};
@@ -192,6 +193,22 @@
 		};
 	};
 
+	/* The 32.768 kHz crystal, from which the Wi-Fi chip gets its sleep clock */
+	ext_osc32k: ext-osc32k-clk {
+		compatible = "fixed-clock";
+		clock-frequency = <32768>;
+		clock-output-names = "ext-osc32k";
+		#clock-cells = <0>;
+	};
+
+	wifi_pwrseq: pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		clocks = <&rtc CLK_OSC32K_FANOUT>;
+		clock-names = "ext_clock";
+		reset-gpios = <&r_pio 0 5 GPIO_ACTIVE_LOW>; /* PL5 */
+		post-power-on-delay-ms = <200>;
+	};
+
 	/*
 	 * The slide switch above the power key, on PH19: high when slid down.
 	 * The vendor's system lets the user choose what it does, first to mute.
@@ -339,6 +356,42 @@
 	status = "okay";
 };
 
+/* The XR829's Wi-Fi, on the same pins and supplies as the TrimUI Smart Pro's */
+&mmc1 {
+	bus-width = <4>;
+	non-removable;
+	keep-power-in-suspend;
+	mmc-pwrseq = <&wifi_pwrseq>;
+	vmmc-supply = <&reg_bldo1>;
+	vqmmc-supply = <&reg_aldo3>;
+	status = "okay";
+
+	wifi: wifi@1 {
+		compatible = "xradio,xr829";
+		reg = <1>;
+		interrupt-parent = <&r_pio>;
+		interrupts = <0 6 IRQ_TYPE_EDGE_RISING>; /* PL6 */
+		interrupt-names = "host-wake";
+	};
+};
+
+/*
+ * The vendor's system runs it at 702 MHz with vdd-gpu-sys at 0.94 V, what its
+ * boot0 sets for an A133P. Slower until it is tried on a device.
+ */
+&gpu {
+	assigned-clocks = <&ccu CLK_GPU>;
+	assigned-clock-rates = <600000000>;
+	status = "okay";
+};
+
+&rtc {
+	clocks = <&r_ccu CLK_R_AHB_BUS_RTC>, <&dcxo24M>, <&ext_osc32k>;
+	clock-names = "bus", "hosc", "ext-osc32k";
+	assigned-clocks = <&rtc CLK_OSC32K>;
+	assigned-clock-rates = <32768>;
+};
+
 &r_i2c0 {
 	status = "okay";
 
@@ -395,10 +448,18 @@
 		 * what most of them feed is unknown: ALDO3, for one, is at
 		 * 3.3V under the vendor's system and 1.8V from the PMIC
 		 * (brick-test.8, where the USB controller never saw the PC).
-		 * DCDC1, DCDC2, DCDC4 and BLDO1 stay as the PMIC and SPL
-		 * leave them, which Linux does while they aren't described.
+		 * DCDC1 and DCDC4 stay as the PMIC and SPL leave them, which
+		 * Linux does while they aren't described.
 		 */
 		regulators {
+			/* vdd-gpu-sys; the SPL leaves it at 0.90 V */
+			reg_dcdc2: dcdc2 {
+				regulator-always-on;
+				regulator-min-microvolt = <940000>;
+				regulator-max-microvolt = <940000>;
+				regulator-name = "vdd-gpu-sys";
+			};
+
 			/*
 			 * vdd-dram. The SPL sets the voltage for the RAM it
 			 * finds (1.2V for LPDDR3); a range keeps it there.
@@ -440,6 +501,13 @@
 				regulator-always-on;
 				regulator-min-microvolt = <1800000>;
 				regulator-max-microvolt = <1800000>;
+			};
+
+			/* Off at the start, switched by the Wi-Fi's MMC host */
+			reg_bldo1: bldo1 {
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-name = "vcc-wifi";
 			};
 
 			reg_bldo2: bldo2 {
