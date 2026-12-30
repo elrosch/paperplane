@@ -1,0 +1,62 @@
+{
+ "comment": "The TrimUI Brick's device data for tools/build_bringup_a133p.py, as devices/<name>/device.json has it, over chips/h700/chip.json's device_defaults (null removes a value). It moves to devices/trimui-brick/device.json and a chips/a133p/chip.json when image/boot/ has an A133P module.",
+ "device": "trimui-brick",
+ "data": {
+  "name": "TrimUI Brick",
+  "title": "TRIMUI BRICK",
+  "memory": null,
+  "input": {
+   "joypad": "TrimUI Brick Gamepad",
+   "power_key": "axp20x-pek"
+  },
+  "display": {
+   "backlight_fallback": 160,
+   "width_px": 1024,
+   "height_px": 768,
+   "text_size": 2
+  },
+  "capabilities": {
+   "sticks": 0,
+   "hdmi": false,
+   "jack_speaker": false,
+   "sleep_on_charger": false,
+   "readahead": false,
+   "speaker_warmup": false,
+   "power_on_hold_ms": null
+  },
+  "sequence": null,
+  "wifi": {
+   "keep_lease": false,
+   "ask_address": false,
+   "channel_first": false,
+   "sdio_host_node": null
+  },
+  "wireless": null,
+  "gpu_modules": null,
+  "sleep_stub_regs": null,
+  "record": {
+   "devfreq": null,
+   "regulators": [
+    "vdd-dram",
+    "vdd-cpu",
+    "vcc-io"
+   ]
+  }
+ },
+ "kernel_args": [
+  "root=/dev/mmcblk0p2",
+  "rootfstype=ext4",
+  "rootwait",
+  "ro",
+  "init=/init",
+  "fbcon=logo-pos:center,logo-count:1",
+  "console=tty0",
+  "loglevel=6",
+  "print-fatal-signals=1",
+  "consoleblank=0",
+  "vt.global_cursor_default=0",
+  "pp_testlog=1",
+  "frontend=diag",
+  "pp_screen=1024x768"
+ ]
+}
