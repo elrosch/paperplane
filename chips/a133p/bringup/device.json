@@ -34,7 +34,11 @@
    "sdio_host_node": null
   },
   "wireless": null,
-  "gpu_modules": null,
+  "gpu_modules": [
+   "powervr",
+   "gpu_sched",
+   "drm_shmem_helper"
+  ],
   "sleep_stub_regs": null,
   "record": {
    "devfreq": [

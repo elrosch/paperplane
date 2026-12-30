@@ -1077,6 +1077,13 @@
         "path": "board/a133/patches/linux/0027-mfd-axp20x-power-off-the-AXP717-with-its-own-register.patch",
         "changed": "rebased by PaperPlane on the restart handler of patch 3087, whose register name it uses"
       }
+    },
+    {
+      "file": "3100-drm-sun4i-tcon-add-a-gain-per-colour-on-the-a100.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
     }
   ],
   "kernels": {

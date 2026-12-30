@@ -135,6 +135,9 @@ def build(args):
     with open(os.path.join(ROOT, "chips", "h700", "chip.json")) as fh:
         defaults = json.load(fh)["device_defaults"]
     facts = devicedata.facts(spec["device"], devicedata.merge(defaults, spec["data"]))
+    wifi = bool(args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")))
+    if wifi:  # derived from data.wireless, which this device has not yet (wifi_chip); without it the menu hides Wi-Fi
+        facts["PP_CAP_WIFI"] = "1"
     common.check_device_facts(facts, os.path.relpath(DEVICE, ROOT))
 
     loader, tree = read(args.loader), read(os.path.join(args.kernel, "trimui-brick.dtb"))
@@ -205,7 +208,7 @@ def build(args):
             os.makedirs(os.path.join(stage, "etc/modprobe.d"), exist_ok=True)
             with open(os.path.join(stage, "etc/modprobe.d/paperplane.conf"), "w") as fh:
                 fh.write(MODPROBE_CONF)
-        if args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")):
+        if wifi:
             os.makedirs(os.path.join(stage, "etc/ppwifi"), exist_ok=True)
             with open(os.path.join(stage, "etc/ppwifi/device.conf"), "w") as fh:
                 fh.write(wifi_conf(spec["wifi_chip"], args.modules))
