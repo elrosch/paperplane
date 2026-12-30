@@ -192,6 +192,24 @@
 		};
 	};
 
+	/*
+	 * The slide switch above the power key, on PH19: high when slid down.
+	 * The vendor's system lets the user choose what it does, first to mute.
+	 * An input device of its own, so the gamepad has only its keys. The board
+	 * drives both levels: no pull.
+	 */
+	gpio-keys-switch {
+		compatible = "gpio-keys";
+		label = "TrimUI Brick Switch";
+
+		switch-fn {
+			label = "FN";
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_MUTE_DEVICE>;
+			gpios = <&pio 7 19 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
 	reg_vcc5v: regulator-vcc5v {
 		compatible = "regulator-fixed";
 		regulator-name = "vcc-5v";

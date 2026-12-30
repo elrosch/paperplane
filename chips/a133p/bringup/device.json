@@ -7,7 +7,9 @@
   "memory": null,
   "input": {
    "joypad": "TrimUI Brick Gamepad",
-   "power_key": "axp20x-pek"
+   "power_key": "axp20x-pek",
+   "x_code": 307,
+   "y_code": 308
   },
   "display": {
    "backlight_fallback": 160,
