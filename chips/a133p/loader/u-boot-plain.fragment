@@ -19,3 +19,8 @@ CONFIG_AXP_DCDC2_VOLT=900
 # with a delay of 0. No panic without a serial console either (both: TetsuOS, seen on a device).
 CONFIG_BOOTDELAY=-2
 # CONFIG_REQUIRE_SERIAL_CONSOLE is not set
+
+# The data delays of the Brick this is tested on, as its boot0 found them (docs/a133p.md); the board patch has another
+# Brick's, a step lower.
+CONFIG_DRAM_SUNXI_TPR11=0x1a181012
+CONFIG_DRAM_SUNXI_TPR12=0x10121211
