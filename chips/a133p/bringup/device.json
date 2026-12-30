@@ -20,7 +20,7 @@
   "capabilities": {
    "sticks": 0,
    "hdmi": false,
-   "jack_speaker": false,
+   "jack_speaker": true,
    "sleep_on_charger": false,
    "readahead": false,
    "speaker_warmup": false,
@@ -37,11 +37,15 @@
   "gpu_modules": null,
   "sleep_stub_regs": null,
   "record": {
-   "devfreq": null,
+   "devfreq": [
+    "1800000.gpu"
+   ],
    "regulators": [
     "vdd-dram",
+    "vdd-gpu-sys",
     "vdd-cpu",
-    "vcc-io"
+    "vcc-io",
+    "vcc-wifi"
    ]
   }
  },
@@ -57,8 +61,39 @@
   "print-fatal-signals=1",
   "consoleblank=0",
   "vt.global_cursor_default=0",
+  "mem_sleep_default=s2idle",
   "pp_testlog=1",
+  "pp_dev=1",
   "frontend=diag",
   "pp_screen=1024x768"
- ]
+ ],
+ "wifi_chip": {
+  "comment": "The device's wireless section (image/wireless.py), kept apart until its chip has a chip.json: the XR829's own firmware can't be shared, so an image has Wi-Fi only with --firmware.",
+  "chip": "XR829",
+  "bus": "sdio",
+  "sdio_id": "0a9e:2282",
+  "host": "4021000.mmc",
+  "host_alias": "mmc1",
+  "bluetooth": false,
+  "interface": "wlan0",
+  "wpa_driver": "nl80211",
+  "modules": [
+   {
+    "name": "libarc4",
+    "path": "kernel/lib/crypto/libarc4.ko"
+   },
+   {
+    "name": "cfg80211",
+    "path": "kernel/net/wireless/cfg80211.ko"
+   },
+   {
+    "name": "mac80211",
+    "path": "kernel/net/mac80211/mac80211.ko"
+   },
+   {
+    "name": "xradio_wlan",
+    "path": "kernel/drivers/net/wireless/xradio/xradio_wlan.ko"
+   }
+  ]
+ }
 }

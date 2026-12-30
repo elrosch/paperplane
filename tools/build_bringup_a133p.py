@@ -3,7 +3,7 @@
 python3 -I. Never writes a card.
 
   python3 -I tools/build_bringup_a133p.py --loader FILE --kernel DIR --programs DIR --busybox FILE --out FILE
-                                          [--compressed]
+                                          [--compressed] [--root DIR --modules DIR --frontend NAME [--firmware DIR]]
 
 For the first boots of a new chip, before image/boot/ has a module for it: the card layout, the root's staging, the file
 systems and the device facts are the image builder's own (image/common.py, image/devicedata.py), but the inputs are
@@ -16,6 +16,11 @@ the USB port (chips/a133p/bringup/overlay).
   --programs    a folder with the static programs ppgrow, ppbootctl and fsck.fat
   --busybox     a static BusyBox with the image builder's applets (common.REQUIRED_APPLETS)
   --compressed  boot Image.lz4 (the loader b1); without it the uncompressed Image (either loader)
+  --root        a folder merged over the root: a frontend (frontend/<name>/), its libraries, the network tools
+  --modules     a folder with lib/modules/<release>/ (make modules_install), with modules.dep
+  --frontend    start this frontend of --root instead of the text menu, which stays in the image as its fallback
+  --firmware    a folder merged into /lib/firmware. With xr829/ and the modules, Wi-Fi is on. The XR829's files have no
+                licence to pass them on: an image with them is for the owner of the handheld they came from
 """
 import argparse
 import hashlib
@@ -33,6 +38,7 @@ sys.path.insert(0, ROOT)
 sys.dont_write_bytecode = True
 from image import common  # noqa: E402
 from image import devicedata  # noqa: E402
+from image import wireless  # noqa: E402
 
 DEVICE = os.path.join(ROOT, "chips", "a133p", "bringup", "device.json")
 OVERLAY = os.path.join(ROOT, "chips", "a133p", "bringup", "overlay")
@@ -42,6 +48,7 @@ USB_HOOK = (("lib/paperplane/boot.sh", "after", "    reboot_test_early\n", "    
 BOOT_README = ("PaperPlane for the TrimUI Brick: a bring-up image. It is not a release.\r\n\r\n"
                "If the screen works you see a text menu. Boot records are in PaperPlane/logs on GAMES, or in logs here.\r\n"
                "If the screen stays dark, connect USB-C to a Linux computer and open /dev/ttyACM0 at 115200 baud.\r\n")
+MODPROBE_CONF = "options powervr exp_hw_support=1\n"  # the GE8300 is not on the driver's list of tested cores
 GAMES_README = "TrimUI Brick: PaperPlane bring-up image. Boot records are in PaperPlane/logs.\r\n"
 
 
@@ -89,6 +96,39 @@ def make_fat(path, files, dirs):
         run(common.find_tool("mcopy"), "-i", path, source, f"::{name}")
 
 
+def merge(source, target):
+    """A folder's files and links over the stage; a file that is there already is refused."""
+    for base, dirs, names in sorted(os.walk(source)):
+        for name in sorted(names) + [d for d in dirs if os.path.islink(os.path.join(base, d))]:
+            path = os.path.join(base, name)
+            to = os.path.join(target, os.path.relpath(path, source))
+            if os.path.lexists(to):
+                raise common.BuildError(f"{os.path.relpath(to, target)} is on the root twice")
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            if os.path.islink(path):
+                os.symlink(os.readlink(path), to)
+            else:
+                shutil.copyfile(path, to)
+                os.chmod(to, 0o755 if os.access(path, os.X_OK) else 0o644)
+
+
+def release_of(modules):
+    names = os.listdir(os.path.join(modules, "lib", "modules"))
+    if len(names) != 1:
+        raise common.BuildError(f"{modules}: one kernel release under lib/modules, not {names}")
+    return names[0]
+
+
+def wifi_conf(record, modules):
+    """/etc/ppwifi/device.conf for the modules' release, each module checked to be there."""
+    release = release_of(modules)
+    for m in record["modules"]:
+        if not os.path.isfile(os.path.join(modules, "lib/modules", release, m["path"])):
+            raise common.BuildError(f"no {m['path']} for Wi-Fi in {modules}")
+    trees = {release: {"sets": {"wifi": {"order": [m["path"] for m in record["modules"]]}}}}
+    return wireless.device_conf(record, trees, True, os.path.relpath(DEVICE, ROOT) + " wireless")
+
+
 def build(args):
     with open(DEVICE) as fh:
         spec = json.load(fh)
@@ -106,7 +146,8 @@ def build(args):
     kernel = read(os.path.join(args.kernel, kernel_name))
     if args.compressed and kernel[:4] != b"\x04\x22\x4d\x18":
         raise common.BuildError("kernel: Image.lz4 is not an LZ4 frame")
-    words = common.system_root_words(spec["kernel_args"])
+    words = common.system_root_words([f"frontend={args.frontend}" if args.frontend and w == "frontend=diag" else w
+                                      for w in spec["kernel_args"]])
     conf = (f"LABEL bringup\n  LINUX /boot/{kernel_name}\n  FDT /boot/trimui-brick.dtb\n  APPEND {' '.join(words)}\n").encode()
 
     busybox = static_program(args.busybox)
@@ -120,6 +161,14 @@ def build(args):
     for base in (os.path.join(ROOT, "system"), OVERLAY):
         for rel, _mode in common.overlay_files(base):
             h.update(rel.encode() + bytes.fromhex(common.sha256_file(os.path.join(base, rel))))
+    for base in filter(None, (args.root, args.modules, args.firmware)):
+        for folder, dirs, names in os.walk(base):
+            dirs.sort()
+            for name in sorted(names):
+                path = os.path.join(folder, name)
+                h.update(os.path.relpath(path, base).encode())
+                h.update(os.readlink(path).encode() if os.path.islink(path)
+                         else bytes.fromhex(common.sha256_file(path)))
     build_id = "tb-" + h.hexdigest()[:8]
 
     work = tempfile.mkdtemp(prefix="bringup-", dir=os.path.dirname(os.path.abspath(args.out)))
@@ -149,6 +198,18 @@ def build(args):
             with open(target, "w", newline="") as fh:
                 fh.write(text)
             os.chmod(target, 0o644)
+        for source, rel in ((args.root, ""), (args.modules, ""), (args.firmware, "lib/firmware")):
+            if source:
+                merge(source, os.path.join(stage, rel))
+        if args.modules:
+            os.makedirs(os.path.join(stage, "etc/modprobe.d"), exist_ok=True)
+            with open(os.path.join(stage, "etc/modprobe.d/paperplane.conf"), "w") as fh:
+                fh.write(MODPROBE_CONF)
+        if args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")):
+            os.makedirs(os.path.join(stage, "etc/ppwifi"), exist_ok=True)
+            with open(os.path.join(stage, "etc/ppwifi/device.conf"), "w") as fh:
+                fh.write(wifi_conf(spec["wifi_chip"], args.modules))
+            os.symlink(common.RESOLV_CONF_TARGET, os.path.join(stage, "etc/resolv.conf"))
         common.stage_system_boot(stage, {kernel_name: kernel, "trimui-brick.dtb": tree,
                                          "extlinux/extlinux.conf": conf})
         common.finish_stage(stage)
@@ -181,9 +242,14 @@ def main():
     for name in ("loader", "kernel", "programs", "busybox", "out"):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--compressed", action="store_true")
+    for name in ("root", "modules", "firmware", "frontend"):
+        parser.add_argument("--" + name)
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9._-]+\.img", os.path.basename(args.out)):
         parser.error("--out must be a plain name ending in .img")
+    if args.frontend and not (re.fullmatch(r"[a-z0-9_-]+", args.frontend) and args.root and os.access(
+            os.path.join(args.root, "frontend", args.frontend, "start.sh"), os.X_OK)):
+        parser.error("--frontend: no frontend/<name>/start.sh in --root")
     try:
         build(args)
     except common.BuildError as exc:
