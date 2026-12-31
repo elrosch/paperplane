@@ -1,0 +1,127 @@
+{
+ "format": 1,
+ "of": "chips/a133p/chip.json",
+ "comment": "The expected outputs of the packages every chip shares: the values of locks/chips/h700/chip.json. The kernel's, its modules' and ppxrbt's come from a build in the SDK (tools/locks.py split) and are still missing (PENDING).",
+ "locked": {
+  "busybox_boot": {
+   "sha256": "b16c83fb72202dd0f7223d97cc5bf61954355732b16027ac481de07e1c714e6f",
+   "bytes": 394976
+  },
+  "wireless": {
+   "tools": {
+    "binaries": {
+     "wpa_supplicant": {
+      "sha256": "367e015459b20e90344324215a372d2ece693893a1adc712b2e2f507fe969930",
+      "bytes": 859056
+     },
+     "wpa_cli": {
+      "sha256": "ae15696da65828593ec1c0b7dba96af8b7ba0932e6bb6bbf839ecfffe7aa73a5",
+      "bytes": 132912
+     },
+     "ppsntp": {
+      "sha256": "daa0dfbef8e272c0660876129c2efc59f66293e77fa97650355d3d220b6c894b",
+      "bytes": 132632
+     },
+     "ppxferd": {
+      "sha256": "d3072081f0e0546d086929e5236f3b37d1ee36171a316cae2ea575841f69da72",
+      "bytes": 198008
+     },
+     "dropbear": {
+      "sha256": "d8d93dca7ac835282704e488647fd72684a062c63484554a0dd1d02fd7046042",
+      "bytes": 461680
+     },
+     "sftp-server": {
+      "sha256": "a03fe56602224884195ff49ea827f5f9f4277986f4165fec5f1414270bd85206",
+      "bytes": 132688
+     }
+    }
+   }
+  },
+  "bluetooth": {
+   "agent": {
+    "sha256": "867abe692ff630261c4a7dfcfbf278dea02163c2ae19777fc6c1c4c02050a7d2",
+    "bytes": 67560
+   }
+  },
+  "games_setup": {
+   "binaries": {
+    "ppgrow": {
+     "sha256": "d2417aa391e6bfbc84db2d41b87d97e63c61c79c537e53491c6a56e6ac02c4ea",
+     "bytes": 67088
+    }
+   }
+  },
+  "boot_control": {
+   "binaries": {
+    "ppbootctl": {
+     "sha256": "7330f0e3c3bcc5fe8f647c057a992c1964dfe0c4589ee04302ce15392512456c",
+     "bytes": 67080
+    }
+   }
+  },
+  "fat_repair": {
+   "binaries": {
+    "fsck_fat": {
+     "sha256": "4353e10edc2873300d204667e2958ce09082a260abf292b3dcb17105497ce8d8",
+     "bytes": 132896
+    },
+    "fsck_exfat": {
+     "sha256": "1621540fb00e0cf5e26289487318b35e1b859ba0892c1c3f097cbd2c3eed8ef8",
+     "bytes": 133968
+    },
+    "e2fsck": {
+     "sha256": "ce7341c161156de98f9fe0c838e54380fd927456261cb2cdeec5c13218ef681f",
+     "bytes": 616608
+    }
+   }
+  },
+  "netapps": {
+   "binaries": {
+    "tailscaled": {
+     "sha256": "809ee38942ec903502357dc664d34c62258c5589456cbb939aa715b0a08203c3",
+     "bytes": 41497793
+    },
+    "tailscale": {
+     "sha256": "701dfbd9be1a5170423bd5b01a6e8d21d27cfc692915b5bc28d0557dc8320629",
+     "bytes": 32075908
+    },
+    "syncthing": {
+     "sha256": "3381c439af70c31db557d02581d0665d279f9efac1d0ea6806835a5b80dc65c7",
+     "bytes": 31767992
+    }
+   }
+  },
+  "update": {
+   "binaries": {
+    "ppupdate": {
+     "sha256": "dc4484de7bf6788b527ad4772a2fdd2a722b2d1417f7d22f27204a75e760f6c1",
+     "bytes": 198176
+    }
+   }
+  },
+  "bt_audio": {
+   "binaries": {
+    "bluealsad": {
+     "sha256": "4641b8363b2b285165212d12e121b0434fd40cfdf190abff80add97666a92502",
+     "bytes": 199256
+    },
+    "bluealsactl": {
+     "sha256": "8d664de7640d04a7fb16b3b5dc45627361972ca8185ed60563352a4007d98038",
+     "bytes": 67584
+    },
+    "pcm_plugin": {
+     "sha256": "8d44d61e0044f011dd5fbbf7fbb0d12040ee5c3850bb3f36e18d698047b3b635",
+     "bytes": 132880
+    },
+    "ppbt-audio": {
+     "sha256": "2babfbad4d552be59f49fa7cd7e792880087477150be156dd427b28960e01259",
+     "bytes": 67400
+    },
+    "licence": {
+     "sha256": "47a67fe6b44d4aff90c837ebce38814bf89fdf5efd6bc6c9c078f960c35f61b8",
+     "bytes": 1085
+    }
+   }
+  }
+ }
+}

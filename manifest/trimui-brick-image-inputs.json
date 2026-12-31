@@ -1,0 +1,40 @@
+{
+ "comment": "The TrimUI Brick's own part of the A133P image builder's pins (devices/trimui-brick/device.json \"pins\"); everything else is chip-wide (chips/a133p/chip.json, merged by load_pins).",
+ "format": 1,
+ "chip": "chips/a133p/chip.json",
+ "image_prefix": "trimui-brick",
+ "device": {
+  "path": "devices/trimui-brick",
+  "files": [
+   "default.json",
+   "device.json"
+  ]
+ },
+ "loader": {
+  "built": {
+   "comment": "The A133P loader b1 (tools/build_loader_a133p.sh), written at sector 16 with zeros after it, pinned in chips/a133p/loader/pins.json. For LPDDR3 only, with the timings of one Brick.",
+   "pins_file": "chips/a133p/loader/pins.json",
+   "default_dir": "work/loader-build/a133p",
+   "file_name": "u-boot-sunxi-with-spl.bin"
+  }
+ },
+ "kernel": {
+  "pairings": {
+   "comment": "The kernel runs only with the Brick's tree, and the tree only with it.",
+   "kernels": {
+    "b1/Image": {
+     "device_trees": [
+      "b1/trimui-brick.dtb"
+     ]
+    }
+   },
+   "device_trees": {
+    "b1/trimui-brick.dtb": {
+     "kernels": [
+      "b1/Image"
+     ]
+    }
+   }
+  }
+ }
+}

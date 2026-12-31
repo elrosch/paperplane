@@ -59,6 +59,11 @@ def copy_tree(tmp):
         lock = locks.lock_path(f"chips/{chip}/chip.json")
         os.makedirs(os.path.dirname(os.path.join(tmp, lock)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, lock), os.path.join(tmp, lock))
+    # The other chips' chip.json and lock: their devices name them.
+    for chip in sorted(set(os.listdir(os.path.join(ROOT, "chips"))) - set(CHIPS)):
+        for rel in (f"chips/{chip}/chip.json", locks.lock_path(f"chips/{chip}/chip.json")):
+            os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, rel), os.path.join(tmp, rel))
     for dev in os.listdir(os.path.join(ROOT, "devices")):
         src = os.path.join(ROOT, "devices", dev)
         if not os.path.isfile(os.path.join(src, "device.json")):

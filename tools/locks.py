@@ -37,17 +37,22 @@ _CHIP = [
     ("*", "binaries", "*", "sha256"), ("*", "binaries", "*", "bytes"),
     ("bluetooth", "agent", "sha256"), ("bluetooth", "agent", "bytes"),
 ]
+# The A133P's own: ppxrbt, the program that loads its Bluetooth firmware.
+_A133P = _CHIP + [("bluetooth", "attach", "sha256"), ("bluetooth", "attach", "bytes")]
 _LOADER = [("outputs*", "*", "*", "sha256"), ("outputs*", "*", "*", "size")]
 # The paths of each pins file that belong in its lock ("*" and the like match a key, fnmatch).
 SPEC = {
     "chips/rk3326/chip.json": _CHIP,
     "chips/h700/chip.json": _CHIP,
     "chips/h700/loader/pins.json": _LOADER,
+    "chips/a133p/chip.json": _A133P,
+    "chips/a133p/loader/pins.json": _LOADER,
     "chips/rk3326/loader-mainline/pins.json": _LOADER,
     "manifest/a10mini-v4-image-inputs.json": [("kernel", "pins")],
     "manifest/r36s-image-inputs.json": [("kernel", "pins")],
     "manifest/r36s-universal-image-inputs.json": [("kernel", "pins")],
     "manifest/r36h-promax-image-inputs.json": [("kernel", "pins")],
+    "manifest/trimui-brick-image-inputs.json": [("kernel", "pins")],
     "manifest/rg-sp-image-inputs.json": [("kernel", "pins")],
     "manifest/rg34xx-image-inputs.json": [("kernel", "pins")],
     "manifest/rg40xxh-image-inputs.json": [("kernel", "pins")],
@@ -68,6 +73,10 @@ SPEC = {
     "packages/libretro/pins.json": [("cores", "*", "*", "sha256"), ("cores", "*", "*", "bytes"),
                                     ("system_files", "*", "*", "sha256"), ("system_files", "*", "*", "bytes")],
 }
+# The pins files of a chip in bring-up, whose outputs no build in the SDK has given yet: check() accepts that they have
+# no lock, or one that lacks values. The image builder does not: it refuses to build a device whose kernel, loader or
+# program has no pin. A file leaves this list with its first complete lock.
+PENDING = ("chips/a133p/chip.json", "chips/a133p/loader/pins.json", "manifest/trimui-brick-image-inputs.json")
 
 
 class LockError(Exception):
@@ -117,12 +126,13 @@ def merge(pins, locked, where: str, path=()):
 
 def merged(doc, root: str, rel: str):
     """A pins file already read (doc) with its lock merged in. A pins file SPEC names that has no lock and holds none
-    of its locked values is refused: its lock is missing (a merged copy, as tests write, reads as it is)."""
+    of its locked values is refused: its lock is missing (a merged copy, as tests write, reads as it is). One of PENDING
+    reads as it is too: whoever needs a value that it lacks refuses it."""
     locked = read_lock(root, rel)
     if not isinstance(doc, dict):
         return doc
     if locked is None:
-        if rel in SPEC and not split_doc(doc, SPEC[rel])[1]:
+        if rel in SPEC and rel not in PENDING and not split_doc(doc, SPEC[rel])[1]:
             raise LockError(f"{rel}: its lock {lock_path(rel)} is missing (tools/locks.py)")
         return doc
     return merge(doc, locked, f"{rel} and {lock_path(rel)}")
@@ -252,7 +262,7 @@ def _leaves(node):
 def check(root: str = ROOT) -> list:
     """Every lock against its pins file: one per file SPEC names, none for another; nothing locked left in a pins
     file; every locked path one SPEC names; the merge refuses nothing; no item lacks a locked value (missing). A list
-    of problems."""
+    of problems. The files of PENDING may lack a lock or values in it."""
     bad = []
     for rel, spec in sorted(SPEC.items()):
         if not os.path.isfile(os.path.join(root, rel)):
@@ -265,13 +275,14 @@ def check(root: str = ROOT) -> list:
             if left:
                 bad.append(f"{rel}: locked values in the pins file: {', '.join(sorted(left))} (tools/locks.py split)")
             if locked is None:
-                bad.append(f"{rel}: no lock {lock_path(rel)}")
+                if rel not in PENDING:
+                    bad.append(f"{rel}: no lock {lock_path(rel)}")
                 continue
             rest, inside = split_doc(locked, spec)
             if _has_leaf(rest):
                 bad.append(f"{lock_path(rel)}: values SPEC does not lock")
             lost = missing(merged(doc, root, rel), spec)
-            if lost:
+            if lost and rel not in PENDING:
                 bad.append(f"{lock_path(rel)}: no {', '.join(lost)} (each item's locked values are in its lock)")
         except LockError as exc:
             bad.append(str(exc))

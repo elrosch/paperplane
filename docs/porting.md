@@ -3,7 +3,8 @@
 A new device of a supported chip, the RK3326 or the H700, is added as data: a device folder, its pins, its device
 trees and the tests that list devices by name. It adds no image build code and no test image class. A device of
 another chip needs a new boot module in `image/boot/` and a kernel and boot loader recipe of its own, and is not
-covered here.
+covered here. A chip whose builds have never run in the SDK has pins without locks: `tools/locks.py` lists them in
+`PENDING`, and the image builder refuses its devices until they are complete.
 
 ## Device facts
 
@@ -43,7 +44,9 @@ device facts file, the kernel arguments, Wi-Fi and Bluetooth.
 - `capabilities` states whether the device has a lid, analogue sticks, a rumble motor, HDMI output and the like.
   State each one; none is inferred from the hardware.
 - `input` holds the key codes the system scripts use, such as `input.select_code` and `input.start_code`.
-- `wireless` describes the Wi-Fi chip and its host, when they differ from the chip's.
+- `wireless` describes the Wi-Fi chip and its host, when they differ from the chip's. Firmware without a licence that
+  allows passing it on is in no image, repository or pin: `wireless.device_firmware` names its folder under
+  `/lib/firmware`, which is then a link to `/run/ppfw/<folder>`, for the running system to fill from the device.
 
 `python3 -I tools/device_facts.py <name>` prints the facts the device's image receives in `/etc/paperplane-device`.
 

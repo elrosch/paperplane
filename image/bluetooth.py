@@ -20,7 +20,11 @@ BuildError = common.BuildError
 inside = common.inside
 sha256_bytes = common.sha256_bytes
 
-BT_KEYS = {"chip", "uart", "host_shared", "enable", "device_wake", "radio_module", "modules", "firmware_files"}
+BT_KEYS = {"chip", "uart", "host_shared", "enable", "device_wake", "attach", "radio_module", "modules", "firmware_files"}
+# The programs that load a chip's firmware and make hci0 (ppbt's PPBT_ATTACH), for a chip whose driver does neither:
+# such a chip has attach in place of the enable and device_wake lines, which its program drives.
+ATTACH_PROGRAMS = ("ppxrbt",)
+ATTACH_FOLDER = "usr/sbin"
 BT_PROGRAMS = ("usr/libexec/bluetooth/bluetoothd", "usr/bin/dbus-daemon")
 BT_AGENT_PATH = "usr/sbin/ppbt-agent"
 BT_DEVICE_CONF = "etc/ppbt/device.conf"
@@ -48,18 +52,21 @@ def load_record(wireless: dict, firmware_manifest: str) -> dict:
         bad("uart must be the UART's platform device, like 5000400.serial")
     if bt.get("host_shared") is not True:
         bad("host_shared must be true: this builder knows only a chip whose Wi-Fi host powers it")
+    attach = bt.get("attach")
+    if attach is not None and (attach not in ATTACH_PROGRAMS or "enable" in bt or "device_wake" in bt):
+        bad(f"attach is one of {', '.join(ATTACH_PROGRAMS)}, without enable and device_wake (the program's own lines)")
     enable = bt.get("enable")
-    if not (isinstance(enable, dict) and set(enable) == {"chip", "offset", "pin", "low_ms"} and
+    if attach is None and not (isinstance(enable, dict) and set(enable) == {"chip", "offset", "pin", "low_ms"} and
             GPIO_CHIP.fullmatch(str(enable["chip"])) and isinstance(enable["offset"], int) and
             0 <= enable["offset"] < 1024 and re.fullmatch(r"P[A-Z][0-9]{1,2}", str(enable["pin"])) and
             isinstance(enable["low_ms"], int) and 0 < enable["low_ms"] <= 5000):
         bad("enable: {chip (like 300b000.pinctrl), offset (its line), pin (like PG19), low_ms (1-5000)}")
     wake = bt.get("device_wake")
-    if not (isinstance(wake, dict) and set(wake) == {"chip", "offset", "pin"} and GPIO_CHIP.fullmatch(str(wake["chip"])) and
+    if attach is None and not (isinstance(wake, dict) and set(wake) == {"chip", "offset", "pin"} and GPIO_CHIP.fullmatch(str(wake["chip"])) and
             isinstance(wake["offset"], int) and 0 <= wake["offset"] < 1024 and
             re.fullmatch(r"P[A-Z][0-9]{1,2}", str(wake["pin"]))):
         bad("device_wake: {chip (like 300b000.pinctrl), offset (its line), pin (like PG17)}")
-    for key, pin in (("enable", enable), ("device_wake", wake)):
+    for key, pin in (("enable", enable), ("device_wake", wake)) if attach is None else ():
         bank, line = ord(pin["pin"][1]) - ord("A"), int(pin["pin"][2:])
         if bank * 32 + line != pin["offset"]:
             bad(f"{key}: {pin['pin']} is line {bank * 32 + line} of the pin controller, not {pin['offset']}")
@@ -80,8 +87,9 @@ def load_record(wireless: dict, firmware_manifest: str) -> dict:
     if wifi_names & set(names):
         bad(f"{sorted(wifi_names & set(names))} are Wi-Fi's modules too")
     files = bt.get("firmware_files")
-    if not isinstance(files, list) or not files or not all(isinstance(f, str) and f for f in files) or \
-            len(set(files)) != len(files):
+    # None in the image only when the device has them itself (wireless.device_firmware).
+    if not isinstance(files, list) or not (files or "device_firmware" in wireless["record"]) or \
+            not all(isinstance(f, str) and f for f in files) or len(set(files)) != len(files):
         bad(f"firmware_files must list names from {firmware_manifest}, once each")
     return {"record": bt, "modules": modules, "firmware_files": files, "where": where,
             "origin": wireless["bt_origin"]}
@@ -107,7 +115,28 @@ def load_pins(pins: dict, pins_file: str) -> dict:
         if not isinstance(files, dict) or not files or not all(
                 inside(p) and p.endswith(".ko") and re.fullmatch(r"[0-9a-f]{64}", str(s)) for p, s in files.items()):
             raise BuildError(f"{pins_file}: bluetooth.modules.{build} must be {{path.ko: sha256}}")
-    return {"libs": libs, "agent": agent, "modules": {b: f for b, f in modules.items() if b != "comment"}}
+    attach = item.get("attach")
+    if attach is not None and not (isinstance(attach, dict) and isinstance(attach.get("package"), str)
+                                   and attach.get("output") in ATTACH_PROGRAMS
+                                   and re.fullmatch(r"[0-9a-f]{64}", str(attach.get("sha256")))
+                                   and isinstance(attach.get("bytes"), int)):
+        raise BuildError(f"{pins_file}: bluetooth.attach needs package, output ({', '.join(ATTACH_PROGRAMS)}), sha256 "
+                         "and bytes")
+    return {"libs": libs, "agent": agent, "attach": attach,
+            "modules": {b: f for b, f in modules.items() if b != "comment"}}
+
+
+def read_attach(bt: dict, bt_pins: dict, repo_root: str, pins_file: str) -> dict:
+    """The record's attach program from the build cache, checked against its pin; None for a chip without one."""
+    name = bt["record"].get("attach")
+    if name is None:
+        return None
+    pin = bt_pins["attach"]
+    if pin is None or pin["output"] != name:
+        raise BuildError(f"{pins_file}: bluetooth.attach pins no {name}, which {bt['where']} bluetooth names")
+    data = common.read_pinned(repo_root, pin, "bluetooth")
+    return {"data": data, "path": common.pin_label(pin), "sha256": pin["sha256"], "bytes": len(data),
+            "rel": f"{ATTACH_FOLDER}/{name}"}
 
 
 def load_libs(bt_pins: dict, repo_root: str) -> dict:
@@ -174,6 +203,11 @@ def device_conf(wifi_record: dict, bt: dict, trees: dict) -> str:
         "# The Wi-Fi host (the wireless section's host): it powers the chip, Bluetooth too. ppbt binds it while Bluetooth is on.",
         f"PPBT_HOST={wifi_record['host']}",
         "PPBT_HOST_MATCH=v{}d{}".format(*wifi_record["sdio_id"].upper().split(":")),
+    ]
+    lines += [
+        "# The program that loads the chip's firmware and makes hci0.",
+        f"PPBT_ATTACH={rec['attach']}",
+    ] if rec.get("attach") else [
         "# BT_EN: held low before the radio module's load.",
         f"PPBT_ENABLE_CHIP={rec['enable']['chip']}",
         f"PPBT_ENABLE_OFFSET={rec['enable']['offset']}",
@@ -181,6 +215,8 @@ def device_conf(wifi_record: dict, bt: dict, trees: dict) -> str:
         "# Device-wake: with BT_EN, left undriven after the radio module's unload.",
         f"PPBT_WAKE_CHIP={rec['device_wake']['chip']}",
         f"PPBT_WAKE_OFFSET={rec['device_wake']['offset']}",
+    ]
+    lines += [
         f"PPBT_RADIO_MODULE={rec['radio_module']}",
         "PPBT_RELEASE=",
         'read -r PPBT_RELEASE _ 2>/dev/null <"${PROC:-/proc}/sys/kernel/osrelease" || :',
@@ -204,7 +240,8 @@ def device_conf(wifi_record: dict, bt: dict, trees: dict) -> str:
 
 
 def owned_paths(bt_in: dict) -> tuple:
-    return (tuple(sorted(bt_in["libs"]["files"])) + (BT_AGENT_PATH, BT_DEVICE_CONF, BT_STORE_LINK)
+    return (tuple(sorted(bt_in["libs"]["files"])) + ((bt_in["attach"]["rel"],) if bt_in.get("attach") else ())
+            + (BT_AGENT_PATH, BT_DEVICE_CONF, BT_STORE_LINK)
             + tuple(sorted(bt_in["firmware"]["files"])))
 
 
@@ -237,6 +274,8 @@ def stage_bluetooth(stage: str, bt_in: dict, wifi_record: dict, trees: dict) -> 
         else:
             write(rel, item["data"], item["mode"], bt_in["libs"]["manifest"])
     write(BT_AGENT_PATH, bt_in["agent"]["data"], 0o755, bt_in["agent"]["path"])
+    if bt_in.get("attach"):
+        write(bt_in["attach"]["rel"], bt_in["attach"]["data"], 0o755, bt_in["attach"]["path"])
     for rel, item in sorted(bt_in["firmware"]["files"].items()):
         write(rel, item["data"], 0o644, item["source"])
         report["firmware"]["/" + rel] = {"name": item["name"], "why": item["why"]}

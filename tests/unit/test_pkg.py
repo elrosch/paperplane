@@ -29,7 +29,7 @@ BUILT = {"ppsntp": ["ppsntp"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"],
          "wpa-supplicant": ["wpa_supplicant", "wpa_cli"],
          "bluez-alsa": ["bluealsad", "bluealsactl", "libasound_module_pcm_bluealsa.so",
                         "libasound_module_ctl_bluealsa.so", "LICENSE", "toolchain.txt"],
-         "ppbt-audio": ["ppbt-audio", "toolchain.txt"]}
+         "ppbt-audio": ["ppbt-audio", "toolchain.txt"], "ppxrbt": ["ppxrbt"]}
 # Every package built per chip (build.chips: rk3326 and h700), the frontends': RetroArch and the libretro
 # cores, which the custom menu packs from the build cache (its scripts/stage_packages.py).
 CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_libretro.so",
@@ -363,6 +363,8 @@ class Locks(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         for rel in locks.SPEC:
             for path in (rel, locks.lock_path(rel)):
+                if rel in locks.PENDING and not os.path.isfile(os.path.join(ROOT, path)):
+                    continue
                 os.makedirs(os.path.dirname(os.path.join(self.root, path)), exist_ok=True)
                 shutil.copy(os.path.join(ROOT, path), os.path.join(self.root, path))
 
@@ -378,7 +380,9 @@ class Locks(unittest.TestCase):
         self.assertEqual(locks.check(ROOT), [])
         self.assertEqual(locks.check(self.root), [])
         for rel, spec in locks.SPEC.items():
-            self.assertEqual(locks.missing(locks.read(ROOT, rel), spec), [], rel)
+            # A chip in bring-up lacks values; once it has them all, it is no longer pending.
+            lost = locks.missing(locks.read(ROOT, rel), spec) or not locks.read_lock(ROOT, rel)
+            self.assertEqual(bool(lost), rel in locks.PENDING, rel)
 
     def test_a_value_in_both_is_refused(self):
         self.edit(self.REL, lambda d: d["u_boot"]["variants"]["T4"].update(sha256="0" * 64))

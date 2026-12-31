@@ -26,7 +26,7 @@ import scratch_data  # noqa: E402
 DEVICES = {"a10mini-v4": "rk3326", "r36s": "rk3326", "r36s-universal": "rk3326", "r36h-promax": "rk3326",
            "rg-sp": "h700", "rg34xx": "h700", "rg40xxh": "h700", "rg35xx-plus": "h700", "rg35xx-sp": "h700",
            "rg40xxv": "h700", "rgcubexx": "h700", "rg35xx-h": "h700", "rg35xx-pro": "h700", "rg34xx-sp": "h700",
-           "rg28xx": "h700"}
+           "rg28xx": "h700", "trimui-brick": "a133p"}
 SCHEMAS = schema.Schemas(os.path.join(ROOT, "schema"))
 
 
@@ -137,11 +137,12 @@ class Facts(unittest.TestCase):
         self.assertEqual({d: devicedata.load(ROOT, d)["facts"]["PP_CAP_STICKS"] for d in DEVICES},
                          {"a10mini-v4": "0", "r36s": "2", "r36s-universal": "2", "r36h-promax": "2", "rg-sp": "0",
                           "rg34xx": "0", "rg40xxh": "2", "rg35xx-plus": "0", "rg35xx-sp": "0", "rg40xxv": "1",
-                          "rgcubexx": "2", "rg35xx-h": "2", "rg35xx-pro": "2", "rg34xx-sp": "2", "rg28xx": "0"})
+                          "rgcubexx": "2", "rg35xx-h": "2", "rg35xx-pro": "2", "rg34xx-sp": "2", "rg28xx": "0",
+                          "trimui-brick": "0"})
         one = copy.deepcopy(devicedata.load(ROOT, "rg40xxh")["data"])
         one["capabilities"]["sticks"] = 1
         self.assertEqual(devicedata.facts("rgone", one)["PP_CAP_STICKS"], "1")
-        # Tap to power: the factory power-on hold on every H700 device, none on the RK3326's (no such setting there).
+        # Tap to power: the factory power-on hold on every H700 device, none on the others (no such setting there).
         self.assertEqual({d: devicedata.load(ROOT, d)["facts"]["PP_POWER_ON_HOLD_MS"] for d in DEVICES},
                          {d: "1000" if chip == "h700" else "" for d, chip in DEVICES.items()})
         one["capabilities"]["power_on_hold_ms"] = 2000
@@ -157,7 +158,7 @@ class Facts(unittest.TestCase):
                           "r36h-promax": "R36H PRO MAX", "rg-sp": "RG SP", "rg34xx": "RG34XX", "rg40xxh": "RG40XXH",
                           "rg35xx-plus": "RG35XX PLUS", "rg35xx-sp": "RG35XX SP", "rg40xxv": "RG40XXV",
                           "rgcubexx": "RG CUBEXX", "rg35xx-h": "RG35XX H", "rg35xx-pro": "RG35XX PRO",
-                          "rg34xx-sp": "RG34XX SP", "rg28xx": "RG28XX"})
+                          "rg34xx-sp": "RG34XX SP", "rg28xx": "RG28XX", "trimui-brick": "TRIMUI BRICK"})
 
     def test_a_wifi_host_goes_with_sdio_wifi(self):
         """A device without Wi-Fi keeps no Wi-Fi host (PP_CAP_WIFI_HOST): refused unless it removes both."""

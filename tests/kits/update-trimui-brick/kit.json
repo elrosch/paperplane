@@ -1,0 +1,27 @@
+{
+ "format": 1,
+ "name": "update-trimui-brick",
+ "comment": "The TrimUI Brick update test image: the candidate pair from SYSTEM-A's /boot, a development version that trusts the development update key, pp_testlog=1 and pp_ignore_power=1, so holding Power during an install lets the power chip cut the power.",
+ "devices": [
+  "trimui-brick"
+ ],
+ "sequence": false,
+ "entries": [
+  {
+   "name": "test",
+   "args": [
+    "pp_testlog=1",
+    "pp_ignore_power=1"
+   ]
+  }
+ ],
+ "readme": [
+  "PaperPlane update test image for the TrimUI Brick",
+  "",
+  "Every start writes its record to GAMES/PaperPlane/logs. The",
+  "menu ignores the Power button: holding it until the screen",
+  "goes dark cuts the power. Power off from the menu.",
+  "",
+  "The first boot sets up the card and takes longer."
+ ]
+}

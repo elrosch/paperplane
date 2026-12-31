@@ -5,15 +5,17 @@ python3 -I. Never writes a card.
   python3 -I tools/build_bringup_a133p.py --loader FILE --kernel DIR --programs DIR --busybox FILE --out FILE
                                           [--compressed] [--root DIR --modules DIR --frontend NAME [--firmware DIR]]
 
-For the first boots of a new chip, before image/boot/ has a module for it: the card layout, the root's staging, the file
-systems and the device facts are the image builder's own (image/common.py, image/devicedata.py), but the inputs are
-taken as given, not checked against pins or locks. So it is a test image, never a release: its build id starts with
+For trying a build before it has pins: tools/build_image.py --device trimui-brick makes the real images. The card layout,
+the root's staging, the file systems and the device's data (devices/trimui-brick, chips/a133p/chip.json) are the image
+builder's own, but the inputs are taken as given, not checked against pins or locks. So it is a test image, never a release: its build id starts with
 "tb-", its text menu says DIAGNOSTIC IMAGE, and it has a root shell on the USB port (chips/a133p/bringup/overlay).
 
   --loader      u-boot-sunxi-with-spl.bin (tools/build_loader_a133p.sh)
   --kernel      a folder with Image, Image.lz4 and trimui-brick.dtb (tools/build_kernel.sh a133p b1)
   --programs    a folder with the static programs ppgrow, ppbootctl and fsck.fat
   --busybox     a static BusyBox with the image builder's applets (common.REQUIRED_APPLETS)
+                Not Ubuntu's arm64 busybox-static (1.36.1 and 1.37.0): its wget gets TLS with AES-GCM wrong, so
+                Syncthing's screens stay empty. A build of the same source works.
   --compressed  boot Image.lz4 (the loader b1); without it the uncompressed Image (either loader)
   --root        a folder merged over the root: a frontend (frontend/<name>/), its libraries, the network tools
   --modules     a folder with lib/modules/<release>/ (make modules_install), with modules.dep
@@ -40,7 +42,7 @@ from image import common  # noqa: E402
 from image import devicedata  # noqa: E402
 from image import wireless  # noqa: E402
 
-DEVICE = os.path.join(ROOT, "chips", "a133p", "bringup", "device.json")
+DEVICE_NAME = "trimui-brick"
 OVERLAY = os.path.join(ROOT, "chips", "a133p", "bringup", "overlay")
 LOADER_FIRST_SECTOR = 16
 PROGRAMS = {"ppgrow": common.GAMES_TOOL, "ppbootctl": common.BOOT_CONTROL_TOOL, "fsck.fat": common.FAT_REPAIR_TOOL}
@@ -126,7 +128,7 @@ def wifi_conf(record, modules):
         if not os.path.isfile(os.path.join(modules, "lib/modules", release, m["path"])):
             raise common.BuildError(f"no {m['path']} for Wi-Fi in {modules}")
     trees = {release: {"sets": {"wifi": {"order": [m["path"] for m in record["modules"]]}}}}
-    return wireless.device_conf(record, trees, True, os.path.relpath(DEVICE, ROOT) + " wireless")
+    return wireless.device_conf(record, trees, True, "the device's data, wireless")
 
 
 def bt_conf(record, wifi, modules):
@@ -138,7 +140,7 @@ def bt_conf(record, wifi, modules):
         if not os.path.isfile(os.path.join(modules, folder, m["path"])):
             raise common.BuildError(f"no {m['path']} for Bluetooth in {modules}")
     names = [m["name"] for m in record["modules"]]
-    lines = [f"# Written by tools/build_bringup_a133p.py from {os.path.relpath(DEVICE, ROOT)} bt_chip. ppbt sources it.",
+    lines = [f"# Written by tools/build_bringup_a133p.py from the device's data, wireless.bluetooth. ppbt sources it.",
              f"PPBT_CHIP={record['chip']}",
              f"PPBT_UART={record['uart']}",
              "# The Wi-Fi host powers the chip, Bluetooth too. ppbt binds it while Bluetooth is on.",
@@ -159,20 +161,15 @@ def bt_conf(record, wifi, modules):
 
 
 def build(args):
-    with open(DEVICE) as fh:
-        spec = json.load(fh)
-    with open(os.path.join(ROOT, "chips", "h700", "chip.json")) as fh:
-        defaults = json.load(fh)["device_defaults"]
-    facts = devicedata.facts(spec["device"], devicedata.merge(defaults, spec["data"]))
+    loaded = devicedata.load(ROOT, DEVICE_NAME)
+    data, facts = loaded["data"], dict(loaded["facts"])
+    wifi_chip, bt_chip, screen = data["wireless"], data["wireless"]["bluetooth"], data["display"]
     wifi = bool(args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")))
-    if wifi:  # derived from data.wireless, which this device has not yet (wifi_chip); without it the menu hides Wi-Fi
-        facts["PP_CAP_WIFI"] = "1"
-    bt = wifi and os.path.isfile(os.path.join(args.firmware, spec["bt_chip"]["firmware"])) and bool(args.root) and all(
+    bt = wifi and os.path.isfile(os.path.join(args.firmware, "xr829/fw_xr829_bt.bin")) and bool(args.root) and all(
         os.path.isfile(os.path.join(args.root, p)) for p in bluetooth.BT_PROGRAMS
-        + (bluetooth.BT_AGENT_PATH, "usr/sbin/" + spec["bt_chip"]["attach"]))
-    if bt:
-        facts["PP_CAP_BLUETOOTH"] = "1"
-    common.check_device_facts(facts, os.path.relpath(DEVICE, ROOT))
+        + (bluetooth.BT_AGENT_PATH, "usr/sbin/" + bt_chip["attach"]))
+    facts.update(PP_CAP_WIFI="1" if wifi else "0", PP_CAP_BLUETOOTH="1" if bt else "0")  # without them the menu hides both
+    common.check_device_facts(facts, loaded["where"])
 
     loader, tree = read(args.loader), read(os.path.join(args.kernel, "trimui-brick.dtb"))
     check_loader(loader)
@@ -183,8 +180,9 @@ def build(args):
     kernel = read(os.path.join(args.kernel, kernel_name))
     if args.compressed and kernel[:4] != b"\x04\x22\x4d\x18":
         raise common.BuildError("kernel: Image.lz4 is not an LZ4 frame")
-    words = common.system_root_words([f"frontend={args.frontend}" if args.frontend and w == "frontend=diag" else w
-                                      for w in spec["kernel_args"]])
+    words = common.system_root_words(data["boot"]["kernel_args"]) + [
+        "pp_dev=1", f"frontend={args.frontend or 'diag'}",
+        common.SCREEN_WORD.format(screen["width_px"], screen["height_px"])]
     conf = (f"LABEL bringup\n  LINUX /boot/{kernel_name}\n  FDT /boot/trimui-brick.dtb\n  APPEND {' '.join(words)}\n").encode()
 
     busybox = static_program(args.busybox)
@@ -193,7 +191,7 @@ def build(args):
         raise common.BuildError(f"BusyBox lacks {', '.join(missing)}")
 
     h = hashlib.sha256()
-    for blob in (loader, tree, kernel, conf, busybox, read(DEVICE)):
+    for blob in (loader, tree, kernel, conf, busybox, json.dumps(loaded["facts"]).encode()):
         h.update(hashlib.sha256(blob).digest())
     for base in (os.path.join(ROOT, "system"), OVERLAY):
         for rel, _mode in common.overlay_files(base):
@@ -245,12 +243,12 @@ def build(args):
         if wifi:
             os.makedirs(os.path.join(stage, "etc/ppwifi"), exist_ok=True)
             with open(os.path.join(stage, "etc/ppwifi/device.conf"), "w") as fh:
-                fh.write(wifi_conf(spec["wifi_chip"], args.modules))
+                fh.write(wifi_conf(wifi_chip, args.modules))
             os.symlink(common.RESOLV_CONF_TARGET, os.path.join(stage, "etc/resolv.conf"))
         if bt:
             os.makedirs(os.path.join(stage, "etc/ppbt"), exist_ok=True)
             with open(os.path.join(stage, bluetooth.BT_DEVICE_CONF), "w") as fh:
-                fh.write(bt_conf(spec["bt_chip"], spec["wifi_chip"], args.modules))
+                fh.write(bt_conf(bt_chip, wifi_chip, args.modules))
             link = os.path.join(stage, bluetooth.BT_STORE_LINK)
             os.makedirs(os.path.dirname(link), exist_ok=True)
             os.symlink(bluetooth.BT_STORE_TARGET, link)

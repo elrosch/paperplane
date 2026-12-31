@@ -1,0 +1,40 @@
+{
+ "format": 1,
+ "name": "tester-trimui-brick",
+ "comment": "The TrimUI Brick device test image: the candidate pair from SYSTEM-A's /boot, a development version that trusts the release and development update keys, and pp_testlog=1.",
+ "devices": [
+  "trimui-brick"
+ ],
+ "sequence": false,
+ "entries": [
+  {
+   "name": "test",
+   "args": [
+    "pp_testlog=1"
+   ]
+  }
+ ],
+ "readme": [
+  "PaperPlane test image for the TrimUI Brick",
+  "",
+  "Only for a Brick with LPDDR3 memory (docs/a133p.md says how to",
+  "find out): on another it may not start, and does no harm.",
+  "",
+  "Use a spare card. The first boot sets up the card and takes",
+  "longer. Every boot writes a test log. On every boot write down",
+  "the boot number and anything odd.",
+  "",
+  "Boot 1: power on. Wait for the menu, power off from it.",
+  "Boot 2: Input test: press every button, also the two under the",
+  "screen, the volume keys and the switch. Power off.",
+  "Boot 3: tap Power: it sleeps. Tap Power: it wakes.",
+  "Boot 4: on the charger. Wait for the menu, power off.",
+  "Boot 5 and later: use it as you like.",
+  "",
+  "If the screen stays dark and nothing happens for a minute,",
+  "hold Power until the unit is off: that is a safe power-off.",
+  "",
+  "Afterwards, on a computer, copy off GAMES/PaperPlane/logs (and",
+  "BOOT/logs if it is there) and send them with your notes."
+ ]
+}
