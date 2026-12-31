@@ -263,10 +263,20 @@
 		enable-active-high;
 	};
 
-	/* The vibration motor on PH3, switched on and off */
+	/*
+	 * The vibration motor on PH3. No PWM reaches that pin, so the kernel's
+	 * timer switches it, 200 times a second, for a rumble of any strength.
+	 */
+	vibrator_pwm: pwm-vibrator {
+		compatible = "pwm-gpio";
+		#pwm-cells = <3>;
+		gpios = <&pio 7 3 GPIO_ACTIVE_HIGH>; /* PH3 */
+	};
+
 	vibrator {
-		compatible = "gpio-vibrator";
-		enable-gpios = <&pio 7 3 GPIO_ACTIVE_HIGH>;
+		compatible = "pwm-vibrator";
+		pwms = <&vibrator_pwm 0 5000000 0>;
+		pwm-names = "enable";
 	};
 };
 

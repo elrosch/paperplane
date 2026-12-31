@@ -19,6 +19,15 @@
       },
       "what": "An achievement writes one byte to the menu's named pipe (PP_LIGHTS_EVENT), for the effect on the button lights (cheevos/cheevos.c)",
       "test": "it builds; the menu's unit test sends the same byte (tests/unit/lights_test.c)"
+    },
+    {
+      "file": "3003-rumble.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "Rumble with the linuxraw joypad driver: a USB or Bluetooth pad's own motors, or the device's (input/drivers_joypad/linuxraw_joypad.c)",
+      "test": "in QEMU with the kernel's pwm-gpio and pwm-vibrator drivers and pads made with uinput: strengths, stops, RetroArch's menu, the close"
     }
   ]
 }
