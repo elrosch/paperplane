@@ -217,9 +217,21 @@ class Radio(unittest.TestCase):
         for device in ("rg-sp", "a10mini-v4"):
             self.assertEqual(wireless.device_firmware_link(common.device_data(ROOT, device)["data"]["wireless"]), {})
 
+    def test_device_firmware_conf(self):
+        item = self.record["record"]["device_firmware"]
+        with tempfile.TemporaryDirectory() as stage:
+            wireless.stage_device_firmware(stage, self.record["record"])
+            self.assertEqual(os.readlink(os.path.join(stage, "lib/firmware/xr829")), "/run/ppfw/xr829")
+            out = subprocess.run(["sh", "-c", '. "$1"; echo "$PPFW_DIR|$PPFW_FILES|$PPFW_MAX|$PPFW_DISK|$PPFW_PART|'
+                                  '$PPFW_OFFSET|$PPFW_FROM"', "sh", os.path.join(stage, wireless.PPFW_CONF)],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out, f"xr829|{' '.join(item['files'])}|1048576|mmcblk2|rootfs|{101376 * 512}|/lib/firmware\n")
+
     def test_device_firmware_refusals(self):
-        for item in ({"folder": "../x", "files": ["a"]}, {"folder": "x", "files": []}, {"folder": "x"},
-                     {"folder": "x", "files": ["a/b"]}, {"folder": "x", "files": ["a", "a"]}):
+        good = self.record["record"]["device_firmware"]
+        for change in ({"folder": "../x"}, {"files": []}, {"files": ["a/b"]}, {"files": ["a", "a"]}, {"max_bytes": 0},
+                       {"disk": "sda"}, {"partition": "a b"}, {"offset_bytes": "1"}, {"from": "/a/../b"}, {"more": 1}):
+            item = {**good, **change}
             with self.subTest(item=item), self.assertRaisesRegex(common.BuildError, "device_firmware"):
                 self.changed(lambda w: w.update(device_firmware=item))
         with self.assertRaisesRegex(common.BuildError, "an image holds none of them"):

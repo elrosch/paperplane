@@ -1,0 +1,146 @@
+#!/bin/sh
+# ppfw: radio firmware an image can't carry, taken from the device's own vendor system. ppwifi and ppbt call it before
+# they start the chip, on devices with /etc/ppfw/device.conf; on the others nothing calls it.
+#
+#   ppfw [ready]   returns 0 when every file is in run/ppfw/DIR (/lib/firmware/DIR links there), else 1 with the
+#                  reason in run/ppfw/error
+#
+# device.conf (written by the image builder):
+#   PPFW_DIR      the folder below /lib/firmware, and below PaperPlane/firmware on GAMES
+#   PPFW_FILES    the files, names only
+#   PPFW_MAX      the most bytes a file may have
+#   PPFW_DISK     the block device of the internal storage (mmcblk2)
+#   PPFW_PART     the GPT name of the vendor's system partition on it
+#   PPFW_OFFSET   where that partition starts, in bytes: used when the kernel finds no partition of that name (the
+#                 vendor's own kernel is told to accept a table that others may refuse)
+#   PPFW_FROM     the folder of the files on that partition
+#
+# Taken from the first of: run/ppfw (this boot has them), GAMES (PaperPlane/firmware/DIR: an earlier boot saved them, or
+# a person put them there), the internal storage. That last one is set read-only, mounted read-only without a journal
+# replay, and unmounted again: nothing is ever written to it. What it gave is saved on GAMES, so it is read once.
+# Each step is one line in run/paperplane/firmware.log.
+
+LIB=${PAPERPLANE_LIB:-/lib/paperplane}
+. "$LIB/common.sh"
+. "$LIB/netapps.sh"
+
+CONF=${PPFW_CONF:-$PAPERPLANE_ROOT/etc/ppfw/device.conf}
+R=${PPFW_RUN:-$PAPERPLANE_ROOT/run/ppfw}
+SYS=${PPFW_SYS:-/sys}
+MOUNT=${PPFW_MOUNT:-mount}
+UMOUNT=${PPFW_UMOUNT:-umount}
+SETRO=${PPFW_SETRO:-blockdev --setro}
+LOSETUP=${PPFW_LOSETUP:-losetup}
+MODPROBE=${PPFW_MODPROBE:-modprobe}
+LOG=$RUN_DIR/firmware.log
+# Tenths of a second the internal storage may take to appear.
+T_DISK=${PPFW_T_DISK:-30}
+
+fail() {
+    na_put "$R/error" "$1"
+    na_log "$LOG" "failed why=$1"
+    exit 1
+}
+
+# all_in FOLDER: every file is there, not empty and not above the limit.
+all_in() {
+    local f n
+    for f in $PPFW_FILES; do
+        [ -f "$1/$f" ] || return 1
+        n=$(wc -c <"$1/$f" 2>/dev/null) || return 1
+        [ "$n" -gt 0 ] && [ "$n" -le "$PPFW_MAX" ] || return 1
+    done
+}
+
+# copy_to FOLDER FROM: all files, whole or not at all.
+copy_to() {
+    local f new
+    new=$1.new.$$
+    rm -rf "$new"
+    mkdir -p "$new" || return 1
+    for f in $PPFW_FILES; do
+        cp "$2/$f" "$new/$f" || { rm -rf "$new"; return 1; }
+    done
+    rm -rf "$1"
+    mv "$new" "$1" || { rm -rf "$new"; return 1; }
+}
+
+# PART: the partition of PPFW_DISK whose GPT name is PPFW_PART.
+find_part() {
+    local p line n
+    n=0
+    while :; do
+        for p in "$SYS/class/block/$PPFW_DISK"p*; do
+            [ -r "$p/uevent" ] || continue
+            while IFS= read -r line; do
+                [ "$line" = "PARTNAME=$PPFW_PART" ] && { PART=${p##*/}; return 0; }
+            done <"$p/uevent"
+        done
+        [ "$n" -ge "$T_DISK" ] && return 1
+        sleep 0.1
+        n=$(( n + 1 ))
+    done
+}
+
+unloop() {
+    [ -z "$LOOP" ] || $LOSETUP -d "$LOOP" 2>/dev/null
+}
+
+[ -r "$CONF" ] || exit 0
+. "$CONF"
+RUN=$R/$PPFW_DIR
+SAVED=$GAMES_MNT/PaperPlane/firmware/$PPFW_DIR
+all_in "$RUN" && exit 0
+mkdir -p "$R" 2>/dev/null
+
+# One at a time: Wi-Fi and Bluetooth can start together. A lock whose holder is gone is taken over.
+n=0
+until mkdir "$R/lock" 2>/dev/null; do
+    read_first_line "$R/lock/pid"
+    if [ "$n" -ge 100 ] || { is_uint "$LINE" && ! na_proc_of "$LINE"; }; then
+        rm -rf "$R/lock"
+        n=0
+        continue
+    fi
+    sleep 0.1
+    n=$(( n + 1 ))
+done
+echo $$ >"$R/lock/pid"
+trap 'rm -rf "$R/lock"' EXIT
+trap 'exit 1' HUP INT TERM
+all_in "$RUN" && exit 0
+rm -f "$R/error"
+
+if is_mounted /mnt/games && all_in "$SAVED"; then
+    copy_to "$RUN" "$SAVED" || fail copy
+    na_log "$LOG" "ready from=games"
+    exit 0
+fi
+
+LOOP=
+if find_part; then
+    DEV=$PAPERPLANE_ROOT/dev/$PART
+    $SETRO "$DEV" 2>/dev/null
+else
+    PART=$PPFW_DISK
+    [ -e "$SYS/class/block/$PART" ] || fail no_internal_storage
+    $SETRO "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null
+    $MODPROBE loop 2>/dev/null
+    LOOP=$($LOSETUP -f 2>/dev/null)
+    [ -n "$LOOP" ] && $LOSETUP -r -o "$PPFW_OFFSET" "$LOOP" "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null || fail no_vendor_system
+    DEV=$LOOP
+fi
+mkdir -p "$R/vendor"
+$MOUNT -t ext4 -o ro,noload,nosuid,nodev,noexec "$DEV" "$R/vendor" 2>/dev/null || { unloop; fail mount; }
+rc=0
+if all_in "$R/vendor$PPFW_FROM"; then copy_to "$RUN" "$R/vendor$PPFW_FROM" || rc=copy; else rc=no_files; fi
+$UMOUNT "$R/vendor"
+unloop
+[ "$rc" = 0 ] || fail "$rc"
+if is_mounted /mnt/games && mkdir -p "${SAVED%/*}" 2>/dev/null && copy_to "$SAVED" "$RUN"; then
+    sync
+    na_log "$LOG" "ready from=$PART saved=1"
+else
+    na_log "$LOG" "ready from=$PART saved=0"
+fi
+exit 0

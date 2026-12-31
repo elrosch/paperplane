@@ -8,8 +8,7 @@
  * sequence (github.com/jkingston/trimui-brick-kernel). Values unchanged. "brick-test" in the comments below are that
  * project's boot tests on a device.
  *
- * Not described yet: the GPU and the Wi-Fi host (their rails and pins are not confirmed on this board), and the eMMC,
- * which holds the vendor's system and stays off.
+ * The eMMC holds the vendor's system. Only the radio firmware is read from it (system/lib/paperplane/ppfw).
  */
 
 /dts-v1/;
@@ -27,6 +26,7 @@
 	aliases {
 		ethernet0 = &wifi;
 		mmc0 = &mmc0;
+		mmc2 = &mmc2;
 		serial0 = &uart0;
 		serial1 = &uart1;
 	};
@@ -396,6 +396,22 @@
 		interrupts = <0 6 IRQ_TYPE_EDGE_RISING>; /* PL6 */
 		interrupt-names = "host-wake";
 	};
+};
+
+/*
+ * The eMMC. Its rails are not confirmed on this board. The rails above stay on
+ * as the boot loader left them; CLDO3 (3.3V, always on, the microSD slot's) is
+ * named only because the host needs a voltage range. Without a 1.8V supply the
+ * core stays at high speed (no HS200): enough for the 0.6 MB read from it once.
+ */
+&mmc2 {
+	vmmc-supply = <&reg_cldo3>;
+	bus-width = <8>;
+	max-frequency = <50000000>;
+	non-removable;
+	no-sd;
+	no-sdio;
+	status = "okay";
 };
 
 /*
