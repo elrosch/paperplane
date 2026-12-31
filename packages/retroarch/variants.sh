@@ -43,8 +43,12 @@ RA_GROUP_UI_SHIP="--enable-rgui --disable-xmb --disable-ozone --enable-gfx_widge
 # every other would count as deleted.
 RA_MAKE="HAVE_CLOUDSYNC=0"
 
+# The Vulkan driver, for a chip whose GPU has one, beside OpenGL ES: a core that needs OpenGL makes RetroArch change over.
+RA_VULKAN="--enable-vulkan --enable-plain_drm"
+
 ra_flags() {
   case "$1" in
+    vulkan) ra_flags ship | sed "s/--disable-vulkan/$RA_VULKAN/" ;;
     ship) echo "$RA_NEVER $RA_GROUP_NET $RA_GROUP_SLANG $RA_GROUP_UI_SHIP $RA_GROUP_REST" ;;
     *) echo "unknown RetroArch variant: $1" >&2; return 1 ;;
   esac

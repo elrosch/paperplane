@@ -5,7 +5,8 @@
 mesa flycastvl
 # Flycast VL, an older libretro/flycast at the pinned commit: its own Makefile. GLES (3 when
 # the driver has it), the arm64 dynarec (not the generic JIT), its bundled zlib and libchdr; Vulkan
-# off; OpenMP off (no libgomp on the roots). The Makefile empties CFLAGS and CXXFLAGS, so the CPU flag
+# only for the A133P (PP_VULKAN, the recipe's build.chips), whose GPU has a Vulkan driver and no OpenGL
+# one of its own; OpenMP off (no libgomp on the roots). The Makefile empties CFLAGS and CXXFLAGS, so the CPU flag
 # goes in with the compiler's name, with -I core/deps/zlib (the bundled zlib is not on its include
 # path). GCC 14 makes an implicit function declaration an error in C (core/deps/libzip/mkstemp.c
 # calls getpid without <unistd.h>): -Wno-error= gives the warning older GCCs gave. OPTFLAGS replace
@@ -22,7 +23,7 @@ if grep -qiE 'fuzz|offset|reject|fail' /out/flycastvl-patch.log; then
   cat /out/flycastvl-patch.log; echo "FAILED flycastvl: patch"; exit 1; fi
 run flycastvl env SOURCE_DATE_EPOCH=1633314013 \
     make -j"$J" CC="gcc $CPU -I/build/flycastvl/core/deps/zlib -Wno-error=implicit-function-declaration" \
-    CXX="g++ $CPU -I/build/flycastvl/core/deps/zlib" platform=unix FORCE_GLES=1 HAVE_VULKAN=0 \
+    CXX="g++ $CPU -I/build/flycastvl/core/deps/zlib" platform=unix FORCE_GLES=1 HAVE_VULKAN=${PP_VULKAN:-0} \
     HAVE_OPENMP=0 WITH_DYNAREC=arm64 HAVE_GENERIC_JIT=0 GIT_VERSION="-4a913e0" V=1 \
     OPTFLAGS="-Ofast -fno-stack-protector -fno-ident -fomit-frame-pointer -fmerge-all-constants -mno-outline-atomics"
 grep -q 'rec_arm64' /out/flycastvl.log || { echo "flycastvl: no arm64 dynarec"; exit 1; }

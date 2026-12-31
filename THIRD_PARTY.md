@@ -77,6 +77,8 @@ The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned
 | Syncthing 2.1.7 (`syncthing`; upstream release, unchanged) | MPL-2.0; source form: https://github.com/syncthing/syncthing/releases/download/v2.1.7/syncthing-source-v2.1.7.tar.gz; its Go modules under MIT, BSD-3-Clause and Apache-2.0, SQLite public domain | https://syncthing.net |
 | Go standard library and runtime, in Tailscale and Syncthing | BSD-3-Clause | https://go.dev |
 | Mesa | MIT and others listed in `docs/license.rst` | https://mesa3d.org |
+| Mesa for the A133P's PowerVR GPU, with the GE8300 patches of the TrimUI mainline port (`packages/mesa-powervr`) | As Mesa | https://github.com/Trimui-Squeezers/mesa-powervr |
+| Vulkan loader (A133P, `packages/vulkan-loader`) | Apache-2.0 | https://github.com/KhronosGroup/Vulkan-Loader |
 | SDL2, SDL2_image, SDL2_ttf, SDL2_mixer | Zlib | https://www.libsdl.org |
 | SDL3, linked into standalone PPSSPP (`packages/ppsspp-standalone`; the program and its other parts are in the menu's `THIRD_PARTY.md`) | Zlib | https://www.libsdl.org |
 | libjpeg-turbo | IJG AND BSD-3-Clause AND Zlib | https://libjpeg-turbo.org |

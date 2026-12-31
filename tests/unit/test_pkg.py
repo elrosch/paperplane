@@ -21,7 +21,7 @@ import locks  # noqa: E402  (tools/locks.py: a pins file with its lock)
 import pkg  # noqa: E402
 
 # Every package the images take from the build cache, and its outputs.
-BUILT = {"ppsntp": ["ppsntp"], "ppxrbt": ["ppxrbt"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"], "ppupdate": ["ppupdate"],
+BUILT = {"ppsntp": ["ppsntp"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"], "ppupdate": ["ppupdate"],
          "pphold": ["pphold"], "pploader": ["pploader"],
          "ppxferd": ["ppxferd"], "dropbear": ["dropbear", "dbclient-test"],
          "openssh-sftp": ["sftp-server"], "dosfstools": ["fsck.fat"], "exfatprogs": ["fsck.exfat"],
@@ -29,7 +29,10 @@ BUILT = {"ppsntp": ["ppsntp"], "ppxrbt": ["ppxrbt"], "ppgrow": ["ppgrow"], "ppbo
          "wpa-supplicant": ["wpa_supplicant", "wpa_cli"],
          "bluez-alsa": ["bluealsad", "bluealsactl", "libasound_module_pcm_bluealsa.so",
                         "libasound_module_ctl_bluealsa.so", "LICENSE", "toolchain.txt"],
-         "ppbt-audio": ["ppbt-audio", "toolchain.txt"], "ppxrbt": ["ppxrbt"]}
+         "ppbt-audio": ["ppbt-audio", "toolchain.txt"], "ppxrbt": ["ppxrbt"],
+         "vulkan-loader": ["libvulkan.so.1", "LICENSE"],
+         "mesa-powervr": ["libvulkan_powervr_mesa.so", "powervr_mesa_icd.json", "libgallium-27.0.0-devel.so",
+                          "libEGL_mesa.so.0", "libgbm.so.1", "dri_gbm.so", "50_mesa.json"]}
 # Every package built per chip (build.chips: rk3326 and h700), the frontends': RetroArch and the libretro
 # cores, which the custom menu packs from the build cache (its scripts/stage_packages.py).
 CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_libretro.so",
@@ -54,6 +57,12 @@ PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.it
             "libretro-ppsspp": ["ppsspp_libretro.so", "ppsspp-system.tar"],
             "ppsspp-standalone": ["ppsspp-standalone.tar"]}
 CHIPS = ["h700", "rk3326"]
+# The A133P's: RetroArch, and every core but the two ARQ cores its image leaves out. Standalone PPSSPP draws with
+# OpenGL only.
+A133P = ["retroarch"] + [n for n in CORES if n not in ("libretro-arqgba", "libretro-arqsnes")]
+# What its GPU, with a Vulkan driver, changes.
+A133P_ENV = {"libretro-flycastvl": {"PP_VULKAN": "1"},
+             "retroarch": {"RA_VARIANT": "vulkan", "RA_CHIP_PATCHES": "chips/a133p/retroarch/patches"}}
 
 
 def load(rel):
@@ -62,7 +71,8 @@ def load(rel):
 
 class Recipes(unittest.TestCase):
     def test_the_packages_with_a_build(self):
-        self.assertEqual(sorted(pkg.packages()), sorted(list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]))
+        self.assertEqual(sorted(pkg.packages()), sorted(list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]
+                                                        + [f"{n}:a133p" for n in A133P]))
         for name, outputs in list(BUILT.items()) + [(f"{n}:h700", o) for n, o in PER_CHIP.items()]:
             recipe = pkg.load(name)
             name = name.split(":")[0]
@@ -302,8 +312,10 @@ class FrontendPackages(unittest.TestCase):
         flag = {"retroarch": "CPU", "ppsspp-standalone": "PP_CPU", **{n: "PP_CPU" for n in CORES}}
         for name, outputs in PER_CHIP.items():
             recipe = pkg.load(f"{name}:h700")
-            self.assertEqual(recipe["build"]["chips"], {"rk3326": {flag[name]: "-mcpu=cortex-a35"},
-                                                        "h700": {flag[name]: "-mcpu=cortex-a53"}}, name)
+            chips = {"rk3326": {flag[name]: "-mcpu=cortex-a35"}, "h700": {flag[name]: "-mcpu=cortex-a53"}}
+            if name in A133P:
+                chips["a133p"] = {flag[name]: "-mcpu=cortex-a53", **A133P_ENV.get(name, {})}
+            self.assertEqual(recipe["build"]["chips"], chips, name)
             gl = name in ("retroarch", "libretro-parallel-n64", "libretro-mupen64plus-next", "libretro-flycastvl", "libretro-ppsspp",
                           "ppsspp-standalone")
             self.assertEqual([d["as"] for d in recipe["build"].get("deps", [])],

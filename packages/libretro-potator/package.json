@@ -31,6 +31,9 @@
       },
       "h700": {
         "PP_CPU": "-mcpu=cortex-a53"
+      },
+      "a133p": {
+        "PP_CPU": "-mcpu=cortex-a53"
       }
     },
     "outputs": [

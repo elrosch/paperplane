@@ -1,5 +1,5 @@
 {
-  "comment": "RetroArch, the games' player of the custom menu (and of the Ports' libretro ports): the pinned upstream source, PaperPlane's patches (packages/retroarch/patches, applied in number order, exactly: any offset or fuzz stops the build) and the configure and make options of packages/retroarch/variants.sh (variant ship). tools/pkg.py builds it per chip into the build cache (retroarch:rk3326 for the A10 Mini V4 and the R36S, retroarch:h700 for every H700 handheld): build.sh in the glibc SDK, set retroarch, with PaperPlane's Mesa and glvnd's trees (deps), the chip's -mcpu the only difference. The menu packs it into its frontend folder from the cache (its scripts/stage_packages.py). The build's record and the expected outputs: packages/retroarch/pins.json and its lock.",
+  "comment": "RetroArch, the games' player of the custom menu (and of the Ports' libretro ports): the pinned upstream source, PaperPlane's patches (packages/retroarch/patches, applied in number order, exactly: any offset or fuzz stops the build) and the configure and make options of packages/retroarch/variants.sh (variant ship). tools/pkg.py builds it per chip into the build cache (retroarch:rk3326 for the A10 Mini V4 and the R36S, retroarch:h700 for every H700 handheld, retroarch:a133p for the TrimUI Brick, with the Vulkan driver and chips/a133p/retroarch/patches): build.sh in the glibc SDK, set retroarch, with PaperPlane's Mesa and glvnd's trees (deps), the chip's -mcpu the only difference. The menu packs it into its frontend folder from the cache (its scripts/stage_packages.py). The build's record and the expected outputs: packages/retroarch/pins.json and its lock.",
   "format": 1,
   "name": "retroarch",
   "version": "1.22.2",
@@ -66,7 +66,7 @@
     "sdk": "glibc",
     "set": "retroarch",
     "script": "packages/retroarch/build.sh",
-    "inputs": ["packages/retroarch/patches", "packages/retroarch/variants.sh"],
+    "inputs": ["packages/retroarch/patches", "packages/retroarch/variants.sh", "chips/a133p/retroarch/patches"],
     "deps": [
       {"from": "packages/mesa/pins.json", "key": "install.tarball", "as": "mesa-install.tar.gz"},
       {"from": "packages/debian-sets/games-glvnd.json", "key": "tree", "as": "glvnd"},
@@ -75,7 +75,8 @@
     "env": {"SOURCE_DATE_EPOCH": "1763597828", "TZ": "UTC", "LC_ALL": "C"},
     "chips": {
       "rk3326": {"CPU": "-mcpu=cortex-a35"},
-      "h700": {"CPU": "-mcpu=cortex-a53"}
+      "h700": {"CPU": "-mcpu=cortex-a53"},
+      "a133p": {"CPU": "-mcpu=cortex-a53", "RA_VARIANT": "vulkan", "RA_CHIP_PATCHES": "chips/a133p/retroarch/patches"}
     },
     "outputs": ["retroarch"],
     "toolchain": "Debian trixie GCC 14.2.0-19, binutils 2.44-3, glibc 2.41-12+deb13u4, make 4.4.1-2, pkgconf 1.8.1-4, patch 2.8-2; libasound2-dev 1.2.14-1+deb13u1, libdrm-dev 2.4.124-2 (sdk/glibc, set retroarch)"

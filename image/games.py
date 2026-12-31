@@ -16,6 +16,7 @@ import struct
 import tarfile
 
 from image import common
+from image import devicedata
 
 BuildError = common.BuildError
 elf_deps = common.elf_deps
@@ -73,9 +74,12 @@ GAMES_INTERPRETER = "/lib/ld-linux-aarch64.so.1"
 GAMES_LIB_DIR = "usr/lib/aarch64-linux-gnu"
 # glvnd's EGL vendor folder: Mesa's 50_mesa.json, which glvnd's libEGL.so.1 reads to find libEGL_mesa.so.0.
 GLVND_VENDOR_DIR = "usr/share/glvnd/egl_vendor.d"
+# The Vulkan loader's driver folder, and the options of a GPU module (graphics.module_options).
+VULKAN_ICD_DIR = "usr/share/vulkan/icd.d"
+MODPROBE_CONF = "etc/modprobe.d/paperplane.conf"
 GAMES_OWNED_PREFIXES = (GAMES_LIB_DIR + "/", "usr/share/alsa/", "lib/modules/", "lib/aarch64-linux-gnu/",
-                        GLVND_VENDOR_DIR + "/")
-GAMES_OWNED_FILES = ("lib/ld-linux-aarch64.so.1", "usr/lib/ld-linux-aarch64.so.1")
+                        GLVND_VENDOR_DIR + "/", VULKAN_ICD_DIR + "/")
+GAMES_OWNED_FILES = ("lib/ld-linux-aarch64.so.1", "usr/lib/ld-linux-aarch64.so.1", MODPROBE_CONF)
 MODULES_ROOT = "lib/modules"
 MODULES_DEP = "modules.dep"
 MODULES_LIST_FILE = common.MODULES_LIST_CONF   # boot.sh's list, loaded before the menu: stays empty
@@ -102,15 +106,18 @@ def load_games_pins(pins: dict, where: str = PINS) -> dict:
     RK3326's sound and DDR rate drivers): sets {name: {load: [module names], files: {path.ko: sha256}, why}}, each
     set's files exactly the modules.dep closure of its load names (load_module_tree)."""
     games = pins.get("games")
-    if not isinstance(games, dict) or not all(isinstance(games.get(k), dict) for k in ("libs", "mesa", "modules")):
-        raise BuildError(f"{where}: games needs libs, mesa and modules")
+    parts = ("libs", "modules") if "graphics" in pins else ("libs", "mesa", "modules")
+    if not isinstance(games, dict) or not all(isinstance(games.get(k), dict) for k in parts):
+        raise BuildError(f"{where}: games needs {', '.join(parts[:-1])} and {parts[-1]}")
+    if "graphics" in pins and "mesa" in games:
+        raise BuildError(f"{where}: games.mesa and graphics both name the GPU's driver")
     if "glvnd" in games and not isinstance(games["glvnd"], dict):
         raise BuildError(f"{where}: games needs libs, mesa and modules")
-    for key in ("libs", "mesa") + (("glvnd",) if "glvnd" in games else ()):
+    for key in parts[:-1] + (("glvnd",) if "glvnd" in games else ()):
         item = games[key]
         if not (_inside(item.get("manifest")) and _inside(item.get("default_dir"))):
             raise BuildError(f"{where}: games.{key} needs manifest and default_dir inside the repository")
-    files = games["mesa"].get("device_files")
+    files = games["mesa"].get("device_files") if "mesa" in games else ["-"]
     if not (isinstance(files, list) and files and all(_inside(f) for f in files)):
         raise BuildError(f"{where}: games.mesa.device_files must list the run-time files")
     for build, item in games["modules"].items():
@@ -313,6 +320,59 @@ def load_games_mesa(mesa_dir: str, games: dict) -> dict:
                 raise BuildError(f"mesa: {link} does not lead to {path} in {rel}")
             out[link] = {"link": os.path.basename(path)}
     return {"files": out, "manifest": rel, "manifest_sha256": digest}
+
+
+def load_graphics(pins: dict, where: str, firmware_manifest: str, repo_root: str = None) -> dict:
+    """The graphics section of a chip whose GPU driver comes from packages (tools/pkg.py), not from Mesa's one install
+    tree: binaries {name: {package, output, installed_as, sha256, bytes}} (libraries, each installed under its own
+    soname, or under its name when it has none, and the JSON files that name them), firmware_files from the chip's
+    firmware manifest, and module_options {module: {parameter: value}}. Shaped as load_games_mesa's result."""
+    item = pins["graphics"]
+    if not isinstance(item, dict) or set(item) - {"comment"} != {"binaries", "firmware_files", "module_options"} \
+            or not isinstance(item["binaries"], dict) or not item["binaries"]:
+        raise BuildError(f"{where}: graphics needs binaries, firmware_files and module_options")
+    out = {}
+    for name, pin in sorted(item["binaries"].items()):
+        at = f"{where}: graphics.binaries.{name}"
+        if not (isinstance(pin, dict) and isinstance(pin.get("package"), str) and isinstance(pin.get("output"), str)
+                and isinstance(pin.get("installed_as"), str) and pin["installed_as"].startswith("/")
+                and _inside(pin["installed_as"][1:])):
+            raise BuildError(f"{at} needs package, output and installed_as")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(pin.get("sha256"))) or not isinstance(pin.get("bytes"), int):
+            raise BuildError(f"{at} has no sha256 and bytes: its build has no lock yet (tools/locks.py split)")
+        rel = pin["installed_as"][1:]
+        if rel in out:
+            raise BuildError(f"{at}: /{rel} is given twice")
+        data = common.read_pinned(repo_root or common.REPO_ROOT, pin, "graphics")
+        if rel.startswith(GAMES_LIB_DIR + "/"):
+            soname = elf_dynamic(data, rel)["soname"]
+            if soname and soname != os.path.basename(rel):
+                raise BuildError(f"{at}: its soname is {soname}, not {os.path.basename(rel)}")
+        elif not (rel.endswith(".json") and os.path.dirname(rel) in (GLVND_VENDOR_DIR, VULKAN_ICD_DIR)):
+            raise BuildError(f"{at}: /{rel} is no library, EGL vendor file or Vulkan driver file")
+        out[rel] = {"data": data, "mode": 0o644}
+    for rel in [r for r in out if r.endswith(".json")]:
+        try:
+            library = json.loads(out[rel]["data"])["ICD"]["library_path"]
+        except (ValueError, KeyError, TypeError):
+            raise BuildError(f"{where}: graphics: /{rel} names no library")
+        if f"{GAMES_LIB_DIR}/{os.path.basename(library)}" not in out or \
+                ("/" in library and library != f"/{GAMES_LIB_DIR}/{os.path.basename(library)}"):
+            raise BuildError(f"{where}: graphics: /{rel} names {library!r}, which is not one of the libraries")
+    options = item["module_options"]
+    if not isinstance(options, dict) or not all(
+            re.fullmatch(r"[a-z0-9_]+", str(m)) and isinstance(o, dict) and o
+            and all(re.fullmatch(r"[a-z0-9_]+", str(k)) and re.fullmatch(r"[A-Za-z0-9_.,:-]+", str(v)) for k, v in o.items())
+            for m, o in options.items()):
+        raise BuildError(f"{where}: graphics.module_options must be {{module: {{parameter: value}}}}")
+    if options:
+        text = "".join(f"options {m} {' '.join(f'{k}={v}' for k, v in sorted(o.items()))}\n" for m, o in sorted(options.items()))
+        out[MODPROBE_CONF] = {"data": text.encode(), "mode": 0o644}
+    from image import wireless  # here: wireless imports this module's siblings
+    firmware = wireless.load_firmware(item["firmware_files"], f"{where} graphics", firmware_manifest, repo_root)
+    for rel, one in firmware["files"].items():
+        out[rel] = {"data": one["data"], "mode": 0o644}
+    return {"files": out, "manifest": where, "manifest_sha256": devicedata.canonical_sha256(item)}
 
 
 def follow_tree_link(links: dict, rel: str):

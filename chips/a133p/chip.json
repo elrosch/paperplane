@@ -409,7 +409,7 @@
   }
  },
  "games": {
-  "comment": "Games: the pinned Debian trixie libraries and glvnd of every device. Mesa named here is the Panfrost build: the PowerVR one, its Vulkan driver and the GPU's firmware have no recipe yet, and no module set is pinned, so an image with a frontend is refused (docs/a133p.md).",
+  "comment": "Games: the pinned Debian trixie libraries and glvnd of every device. No mesa here: the GPU's driver is in graphics. No module set is pinned yet, so an image with a frontend is refused (docs/a133p.md).",
   "libs": {
    "manifest": "packages/debian-sets/games-libs.json",
    "default_dir": "work/h700-libs/root"
@@ -419,19 +419,60 @@
    "default_dir": "work/h700-glvnd/root",
    "why": "glvnd's run-time libraries, a set of their own so that packages/debian-sets/games-libs.json, which the RK3326 pins name by hash, stays as it is."
   },
-  "mesa": {
-   "manifest": "packages/mesa/pins.json",
-   "default_dir": "work/mesa-build/h700/install",
-   "device_files": [
-    "usr/lib/aarch64-linux-gnu/libgallium-26.2.4.so",
-    "usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0.0.0",
-    "usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0",
-    "usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so",
-    "usr/share/glvnd/egl_vendor.d/50_mesa.json"
-   ],
-   "why": "Run-time files only; Mesa is built with glvnd, whose libEGL.so.1 finds libEGL_mesa.so.0 by usr/share/glvnd/egl_vendor.d/50_mesa.json."
-  },
   "modules": {}
+ },
+ "graphics": {
+  "comment": "The GPU's driver (PowerVR GE8300): Mesa's Vulkan driver with the loader, and OpenGL ES through Zink on top of it, from their packages in the build cache; in place of games.mesa (image/games.py load_graphics). firmware_files: the GPU's firmware, from manifest/a133p-firmware.json. module_options go to /etc/modprobe.d/paperplane.conf: the GE8300 is not on the kernel driver's list of tested GPUs.",
+  "binaries": {
+   "libvulkan.so.1": {
+    "package": "vulkan-loader",
+    "output": "libvulkan.so.1",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/libvulkan.so.1"
+   },
+   "libvulkan_powervr_mesa.so": {
+    "package": "mesa-powervr",
+    "output": "libvulkan_powervr_mesa.so",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/libvulkan_powervr_mesa.so"
+   },
+   "powervr_mesa_icd.json": {
+    "package": "mesa-powervr",
+    "output": "powervr_mesa_icd.json",
+    "installed_as": "/usr/share/vulkan/icd.d/powervr_mesa_icd.json"
+   },
+   "libgallium-27.0.0-devel.so": {
+    "package": "mesa-powervr",
+    "output": "libgallium-27.0.0-devel.so",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/libgallium-27.0.0-devel.so"
+   },
+   "libEGL_mesa.so.0": {
+    "package": "mesa-powervr",
+    "output": "libEGL_mesa.so.0",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0"
+   },
+   "libgbm.so.1": {
+    "package": "mesa-powervr",
+    "output": "libgbm.so.1",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/libgbm.so.1"
+   },
+   "dri_gbm.so": {
+    "package": "mesa-powervr",
+    "output": "dri_gbm.so",
+    "installed_as": "/usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so"
+   },
+   "50_mesa.json": {
+    "package": "mesa-powervr",
+    "output": "50_mesa.json",
+    "installed_as": "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+   }
+  },
+  "firmware_files": [
+   "powervr/rogue_22.102.54.38_v1.fw"
+  ],
+  "module_options": {
+   "powervr": {
+    "exp_hw_support": "1"
+   }
+  }
  },
  "wireless": {
   "bus": "sdio",

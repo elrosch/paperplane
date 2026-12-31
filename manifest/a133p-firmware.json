@@ -1,4 +1,4 @@
 {
- "note": "Firmware files for the A133P's images: none yet. The XR829's (Wi-Fi and Bluetooth) have no licence that allows passing them on, so the system takes them from the device (chips/a133p/chip.json device_defaults.wireless.device_firmware). The GPU's, for the PowerVR driver, goes here with Mesa's PowerVR recipe.",
+ "note": "Firmware files for the A133P's images: none pinned yet. The XR829's (Wi-Fi and Bluetooth) have no licence that allows passing them on, so the system takes them from the device (chips/a133p/chip.json device_defaults.wireless.device_firmware). The GPU's, which chip.json graphics names, is powervr/rogue_22.102.54.38_v1.fw on the powervr branch of https://gitlab.freedesktop.org/imagination/linux-firmware: 118784 bytes, sha256 b571cdd90312c20fe87f14aae43484f7279859921ae3abe58e935412040c7f98 in the test images. Its entry here needs the branch's commit and the entry of its licence file.",
  "files": []
 }

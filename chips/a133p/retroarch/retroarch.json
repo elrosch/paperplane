@@ -1,5 +1,5 @@
 {
-  "comment": "RetroArch's patches for the A133P, after packages/retroarch/patches. Not built by tools/pkg.py yet (docs/a133p.md): the retroarch recipe has no a133p chip, and its variant has no Vulkan.",
+  "comment": "RetroArch's patches for the A133P, after packages/retroarch/patches. packages/retroarch/build.sh applies them for retroarch:a133p.",
   "format": 1,
   "patches": [
     {

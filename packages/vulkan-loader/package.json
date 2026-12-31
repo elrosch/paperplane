@@ -1,0 +1,36 @@
+{
+ "comment": "The Vulkan loader, libvulkan.so.1, for the chips whose GPU has a Vulkan driver (the A133P): RetroArch, its cores and Mesa's Zink open it by that name, and it finds the driver by /usr/share/vulkan/icd.d. Khronos's source with the headers of the same release.",
+ "format": 1,
+ "name": "vulkan-loader",
+ "version": "1.4.309.0",
+ "licence": "Apache-2.0 (LICENSE.txt)",
+ "sources": [
+  {
+   "name": "Vulkan-Loader vulkan-sdk-1.4.309.0",
+   "file": "vulkan-loader-vulkan-sdk-1.4.309.0.tar.gz",
+   "url": "https://codeload.github.com/KhronosGroup/Vulkan-Loader/tar.gz/refs/tags/vulkan-sdk-1.4.309.0",
+   "commit": "fa5f2bf40baa15c22be61e393e1dded6c06ee503",
+   "sha256": "ddfeca84a868899fbb2c7f28b7c8fd1006e34b2b13ce653a63bddfb65cbc8d13",
+   "bytes": 1761949,
+   "licence": "Apache-2.0"
+  },
+  {
+   "name": "Vulkan-Headers vulkan-sdk-1.4.309.0",
+   "file": "vulkan-headers-vulkan-sdk-1.4.309.0.tar.gz",
+   "url": "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/vulkan-sdk-1.4.309.0",
+   "commit": "952f776f6573aafbb62ea717d871cd1d6816c387",
+   "sha256": "2bc1b4127950badc80212abf1edfa5c3b5032f3425edf37255863ba7592c1969",
+   "bytes": 2572985,
+   "licence": "Apache-2.0 or MIT"
+  }
+ ],
+ "build": {
+  "sdk": "glibc",
+  "set": "retroarch",
+  "script": "packages/vulkan-loader/build.sh",
+  "inputs": [],
+  "env": {"SOURCE_DATE_EPOCH": "1741910400", "TZ": "UTC", "LC_ALL": "C"},
+  "outputs": ["libvulkan.so.1", "LICENSE"],
+  "toolchain": "Debian trixie GCC 14.2.0-19, binutils 2.44-3, glibc 2.41-12+deb13u4, cmake (sdk/glibc, set retroarch)"
+ }
+}

@@ -35,6 +35,7 @@ SERIES = (
     ("chips/a133p/retroarch/patches", "chips/a133p/retroarch/retroarch.json", 3001, 3999),
     ("packages/sdl2/patches", "packages/sdl2/package.json", 1, 999),
     ("packages/mesa/patches", "packages/mesa/package.json", 1, 999),
+    ("packages/mesa-powervr/patches", "packages/mesa-powervr/package.json", 1, 999),
     ("packages/retroarch/patches", "packages/retroarch/package.json", 1, 999),
     ("packages/libretro-arqgba/patches", "packages/libretro-arqgba/package.json", 1, 999),
     ("packages/libretro-arqsnes/patches", "packages/libretro-arqsnes/package.json", 1, 999),
