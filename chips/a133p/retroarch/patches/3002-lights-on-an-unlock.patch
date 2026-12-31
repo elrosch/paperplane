@@ -1,0 +1,55 @@
+Origin: ours (PaperPlane).
+Licence: GPL-3.0-or-later, as RetroArch.
+An achievement tells the menu, which plays an effect on the lights around the buttons (the menu's src/features/lights.h):
+one byte to the named pipe in PP_LIGHTS_EVENT, which only the menu sets.
+
+--- a/cheevos/cheevos.c
++++ b/cheevos/cheevos.c
+@@ -14,6 +14,9 @@
+  *  If not, see <http://www.gnu.org/licenses/>.
+  */
+ 
++#include <fcntl.h>
++#include <stdlib.h>
++#include <unistd.h>
+ #include <string.h>
+ #include <ctype.h>
+ 
+@@ -287,6 +290,19 @@
+    }
+ }
+ 
++/* PaperPlane: an unlock lights the device's button lights. One byte to the menu's named pipe, 'a' an achievement or
++ * 'm' a game mastered; never waited for, and nothing without the menu or on a device without lights. */
++static void pp_lights_event(char what)
++{
++   const char *path = getenv("PP_LIGHTS_EVENT");
++   int fd           = path && *path ? open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC) : -1;
++   if (fd < 0)
++      return;
++   if (write(fd, &what, 1) != 1)
++      RARCH_WARN("[RCHEEVOS] The button lights did not take the unlock.\n");
++   close(fd);
++}
++
+ static void rcheevos_award_achievement(const rc_client_achievement_t* cheevo)
+ {
+    const settings_t* settings = config_get_ptr();
+@@ -294,6 +310,9 @@
+    if (!cheevo)
+       return;
+ 
++   if (cheevo->id < 101000000) /* above: the server's notes, such as an emulator it does not know */
++      pp_lights_event('a');
++
+    /* Show the on screen message. */
+    if (settings->bools.cheevos_visibility_unlock)
+    {
+@@ -586,6 +605,7 @@
+       command_event(CMD_EVENT_RESET, NULL); /* reset the game */
+       break;
+    case RC_CLIENT_EVENT_GAME_COMPLETED:
++      pp_lights_event('m');
+       rcheevos_show_mastery_placard();
+       break;
+    case RC_CLIENT_EVENT_SERVER_ERROR:
