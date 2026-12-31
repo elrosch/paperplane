@@ -18,6 +18,7 @@
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/linux-event-codes.h>
 #include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/leds/common.h>
 
 / {
 	model = "TrimUI Brick";
@@ -248,6 +249,18 @@
 		regulator-min-microvolt = <5000000>;
 		regulator-max-microvolt = <5000000>;
 		regulator-always-on;
+	};
+
+	/* The button lights' 5 V, switched by PD11 */
+	reg_leds: regulator-leds {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-leds";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		vin-supply = <&reg_vcc5v>;
+		gpio = <&pio 3 11 GPIO_ACTIVE_HIGH>; /* PD11 */
+		startup-delay-us = <5000>;
+		enable-active-high;
 	};
 
 	/* The vibration motor on PH3, switched on and off */
@@ -653,6 +666,108 @@
 		       "PD5", "PD6", "PD7", "PD8", "PD9";
 		function = "dsi0";
 		drive-strength = <40>;
+	};
+};
+
+/*
+ * The lights: one chain on PE5 with green first, the timings from the vendor's
+ * driver. In the chain's order: eight in the bar at the top, F2, F1, two at L
+ * and two at R. Their driver is a module, which the menu loads only while the
+ * lights are used: with the 5 V on, dark ones draw about 20 mA.
+ */
+&ledc {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ledc_pe5_pin>;
+	vled-supply = <&reg_leds>;
+	allwinner,pixel-format = "grb";
+	allwinner,t0h-ns = <400>;
+	allwinner,t0l-ns = <850>;
+	allwinner,t1h-ns = <800>;
+	allwinner,t1l-ns = <450>;
+	status = "okay";
+
+	multi-led@0 {
+		reg = <0>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light0";
+	};
+
+	multi-led@1 {
+		reg = <1>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light1";
+	};
+
+	multi-led@2 {
+		reg = <2>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light2";
+	};
+
+	multi-led@3 {
+		reg = <3>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light3";
+	};
+
+	multi-led@4 {
+		reg = <4>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light4";
+	};
+
+	multi-led@5 {
+		reg = <5>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light5";
+	};
+
+	multi-led@6 {
+		reg = <6>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light6";
+	};
+
+	multi-led@7 {
+		reg = <7>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light7";
+	};
+
+	multi-led@8 {
+		reg = <8>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light8";
+	};
+
+	multi-led@9 {
+		reg = <9>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light9";
+	};
+
+	multi-led@a {
+		reg = <10>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light10";
+	};
+
+	multi-led@b {
+		reg = <11>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light11";
+	};
+
+	multi-led@c {
+		reg = <12>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light12";
+	};
+
+	multi-led@d {
+		reg = <13>;
+		color = <LED_COLOR_ID_RGB>;
+		label = "pp-light13";
 	};
 };
 

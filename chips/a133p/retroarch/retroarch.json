@@ -10,6 +10,15 @@
       },
       "what": "While fast-forwarding: no work for a picture that no swapchain image is free for (gfx/drivers/vulkan.c), and every second picture only on Vulkan (gfx/video_driver.c)",
       "test": "on Mesa's lavapipe once, not in the suites: fast-forward and RetroArch's menu switched on and off, the picture after it the same"
+    },
+    {
+      "file": "3002-lights-on-an-unlock.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "An achievement writes one byte to the menu's named pipe (PP_LIGHTS_EVENT), for the effect on the button lights (cheevos/cheevos.c)",
+      "test": "it builds; the menu's unit test sends the same byte (tests/unit/lights_test.c)"
     }
   ]
 }
