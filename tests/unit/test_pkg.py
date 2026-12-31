@@ -54,6 +54,9 @@ PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.it
             "libretro-ppsspp": ["ppsspp_libretro.so", "ppsspp-system.tar"],
             "ppsspp-standalone": ["ppsspp-standalone.tar"]}
 CHIPS = ["h700", "rk3326"]
+# The A133P's: every core but the two ARQ cores its image leaves out. Its RetroArch has a recipe of its own
+# (chips/a133p/retroarch), and standalone PPSSPP draws with OpenGL only.
+A133P = [n for n in CORES if n not in ("libretro-arqgba", "libretro-arqsnes")]
 
 
 def load(rel):
@@ -62,7 +65,8 @@ def load(rel):
 
 class Recipes(unittest.TestCase):
     def test_the_packages_with_a_build(self):
-        self.assertEqual(sorted(pkg.packages()), sorted(list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]))
+        self.assertEqual(sorted(pkg.packages()), sorted(list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]
+                                                        + [f"{n}:a133p" for n in A133P]))
         for name, outputs in list(BUILT.items()) + [(f"{n}:h700", o) for n, o in PER_CHIP.items()]:
             recipe = pkg.load(name)
             name = name.split(":")[0]
@@ -302,8 +306,11 @@ class FrontendPackages(unittest.TestCase):
         flag = {"retroarch": "CPU", "ppsspp-standalone": "PP_CPU", **{n: "PP_CPU" for n in CORES}}
         for name, outputs in PER_CHIP.items():
             recipe = pkg.load(f"{name}:h700")
-            self.assertEqual(recipe["build"]["chips"], {"rk3326": {flag[name]: "-mcpu=cortex-a35"},
-                                                        "h700": {flag[name]: "-mcpu=cortex-a53"}}, name)
+            chips = {"rk3326": {flag[name]: "-mcpu=cortex-a35"}, "h700": {flag[name]: "-mcpu=cortex-a53"}}
+            if name in A133P:
+                chips["a133p"] = {flag[name]: "-mcpu=cortex-a53",
+                                  **({"PP_VULKAN": "1"} if name == "libretro-flycastvl" else {})}
+            self.assertEqual(recipe["build"]["chips"], chips, name)
             gl = name in ("retroarch", "libretro-parallel-n64", "libretro-mupen64plus-next", "libretro-flycastvl", "libretro-ppsspp",
                           "ppsspp-standalone")
             self.assertEqual([d["as"] for d in recipe["build"].get("deps", [])],
