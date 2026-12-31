@@ -768,7 +768,7 @@ DEVICE_FACTS_CONF = "etc/paperplane-device"
 DEVICE_HOOKS_PATH = "lib/paperplane/device-hooks.sh"
 # chips/<chip>/chip.json's "family" (the chip device.json names): the boot module of image/boot/ that writes the
 # device's BOOT and loader range (tools/build_image.py).
-FAMILIES = {"rk3326-extlinux": "rockchip", "h700-extlinux": "extlinux"}
+FAMILIES = {"rk3326-extlinux": "rockchip", "h700-extlinux": "extlinux", "a133p-extlinux": "extlinux"}
 # device.json's "pins": the device's own pins file, a .json file of manifest/
 # (manifest/a10mini-v4-image-inputs.json for the A10 Mini V4, manifest/rg-sp-image-inputs.json for the RG SP). Its
 # device.path must be the device's folder. A family builds any device that names its own pins, and refuses one

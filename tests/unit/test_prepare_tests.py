@@ -35,8 +35,12 @@ class Coverage(unittest.TestCase):
     def test_every_input_the_suites_name_is_built_here(self):
         with open(os.path.join(ROOT, "tests", "suites.json")) as fh:
             spec = json.load(fh)
+        # A chip in bring-up (a133p): prepare_tests builds nothing for it until a build in the SDK gave its pins.
+        pending = {path.split("/")[1] for path in prepare_tests.locks.PENDING if path.startswith("chips/")}
         for name, inp in spec["inputs"].items():
             for path in inp["paths"]:
+                if path.split("/")[2] in pending:
+                    continue
                 self.assertTrue(covered(path, self.folders), f"{name}: {path}")
 
     def test_the_menus_settings_default_to_inputs_built_here(self):

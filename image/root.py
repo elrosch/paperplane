@@ -299,6 +299,7 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
         bt_pins = bt_lib.load_pins(pins, pins_file)
         bt_in = {"bt": bt, "pins": bt_pins, "libs": bt_lib.load_libs(bt_pins, repo_root),
                  "agent": bt_lib.read_agent(bt_pins, repo_root, pins_file),
+                 "attach": bt_lib.read_attach(bt, bt_pins, repo_root, pins_file),
                  "firmware": wireless_lib.load_firmware(bt["firmware_files"], f"{bt['where']} bluetooth",
                                                         firmware_manifest, repo_root)}
         both = sorted(set(bt_in["libs"]["files"]) & set(games_in["libs"]["files"]))
@@ -402,6 +403,7 @@ def identify(*, boot_identity, bt_audio, bt_in, code, debian_copyrights, device_
         identity["bluetooth"] = {
             "libs": {r: i.get("link") or sha256_bytes(i["data"]) for r, i in bt_in["libs"]["files"].items()},
             "agent": bt_in["agent"]["sha256"],
+            **({"attach": bt_in["attach"]["sha256"]} if bt_in.get("attach") else {}),
             "firmware": {r: i["sha256"] for r, i in bt_in["firmware"]["files"].items()}}
     if bt_audio:
         identity["bt_audio"] = {

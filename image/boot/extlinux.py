@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""The H700 boot module (family h700-extlinux: the RG SP, the RG34XX): the loader range and BOOT of the device's
-image, Linux 7.2 started by U-Boot's extlinux.conf. Run through tools/build_image.py --device rg-sp|rg34xx.
+"""The sunxi boot module (families h700-extlinux: the RG SP, the RG34XX; a133p-extlinux: the TrimUI Brick): the loader
+range and BOOT of the device's image, Linux 7.2 started by U-Boot's extlinux.conf. Run through tools/build_image.py
+--device rg-sp|rg34xx|trimui-brick.
+
+The chips differ in three things (FAMILIES): an H700 loader detects the memory type, so each tree is on the card once
+per type; its panels have a table and a tree each; and a released loader can be replaced in place. An A133P loader is
+built for one memory type and sets its rail, the panel is in the tree, and no loader has been released yet.
 
 These are the chip's own steps of image/pipeline.py; the root is image/root.py's. devices/<name>/default.json names
 the device's default loader, kernel and tree, and an optional candidate that --default never builds. A --default
@@ -34,7 +39,16 @@ import make_panel_h700  # noqa: E402  (tools/, on the path through image.common:
 # Repository code this module imports beyond image/pipeline.py CODE: in the build id (pipeline.code_paths).
 CODE_EXTRA = ("tools/make_panel_h700.py",)
 
-# This module's family, as devices/<name>/device.json names it.
+# The families this module builds (chips/<chip>/chip.json family): the SoC's name, the script that builds its loaders,
+# and what only one of them has: memory_detect (MEMORY_DETECT below) and panel_tables (display.panels, PANEL_KEYS).
+FAMILIES = {
+    "h700-extlinux": {"soc": "Allwinner H700", "loader_build": "tools/build_loader_h700.sh", "memory_detect": True,
+                      "panel_tables": True},
+    "a133p-extlinux": {"soc": "Allwinner A133P", "loader_build": "tools/build_loader_a133p.sh", "memory_detect": False,
+                       "panel_tables": False},
+}
+# The family of the device being built, set with MANIFEST by tools/build_image.py; the default for code that imports the
+# module.
 FAMILY = "h700-extlinux"
 
 BuildError = common.BuildError
@@ -177,6 +191,11 @@ SZ_2M = 0x200000
 
 # ---------------------------------------------------------------- inputs ---
 
+def chip_has(what: str):
+    """A value of FAMILIES for the family being built (memory_detect, panel_tables, soc, loader_build)."""
+    return FAMILIES[FAMILY][what]
+
+
 def check_device_part(part: dict, where: str) -> None:
     """The device part's own keys: chip (the chip-wide pins file), image_prefix, device, loader.built (the device's
     loader pins file). Anything else it holds merges into the chip part's sections (kernel, games, wireless,
@@ -235,7 +254,12 @@ def load_device_record(pins: dict) -> dict:
     if not isinstance(formats, list) or not set(formats) <= set(KERNEL_FORMATS) or "raw" not in formats:
         raise BuildError(f"{where}: kernel_formats must name raw and only {KERNEL_FORMATS}")
     rails = (data["data"].get("memory") or {}).get("vdd_dram_mv")
-    if not (isinstance(rails, dict) and sorted(rails) == sorted(MEMORY_TYPES)
+    if not chip_has("memory_detect"):
+        if rails is not None:
+            raise BuildError(f"{data['where']}: memory.vdd_dram_mv is for a chip whose loader detects the memory type: "
+                             "this chip's loader is built for one type and sets its rail")
+        rails = {}
+    elif not (isinstance(rails, dict) and sorted(rails) == sorted(MEMORY_TYPES)
             and all(isinstance(v, int) and v > 0 for v in rails.values()) and len(set(rails.values())) == len(rails)):
         raise BuildError(f"{data['where']}: memory.vdd_dram_mv must give each memory type ({', '.join(MEMORY_TYPES)}) "
                          "its own rail value in mV: the loader detects the type at boot")
@@ -272,7 +296,8 @@ def load_device_record(pins: dict) -> dict:
         "overlay_args": testkit.check_overlay_args(pins.get("overlay_args"), f"{MANIFEST}: overlay_args"),
         # The memory rail of each memory type, in microvolts (device.json memory.vdd_dram_mv): what the loader's pin
         # and each type's tree must state (check_loader_memory, memory_trees; a check, never a setting).
-        "vdd_dram_by_type": {kind: rails[kind] * 1000 for kind in MEMORY_TYPES},
+        # Empty for a chip whose loader is built for one type.
+        "vdd_dram_by_type": {kind: rails[kind] * 1000 for kind in MEMORY_TYPES if kind in rails},
         "data_where": data["where"],
         "name": data["data"]["name"],
         # The device's folder name (devices/<id>): the panel trees' BOOT names (panel_boot_stem).
@@ -357,7 +382,7 @@ def check_kernel_words(words: list, kernels: dict, where: str, user_words: tuple
             raise BuildError(f"{where}: {name} is set by the builder")
         if name in NOT_FOR_H700 or name.startswith(NOT_FOR_H700_PREFIXES) or \
                 (name == "fbcon" and FBCON_ROTATE.search(word.partition("=")[2])):
-            raise BuildError(f"{where}: {word} is a Rockchip or V4 word, not for the RG SP")
+            raise BuildError(f"{where}: {word} is a Rockchip or V4 word, not for a sunxi device")
         if name in names:
             raise BuildError(f"{where}: {name} is given twice")
         names.add(name)
@@ -659,10 +684,11 @@ def default_loader(record: dict, pins: dict, device: dict, loader_dir: str = Non
     if variant not in (device.get("memory_maps") or {}):
         raise BuildError(f"default: loader {variant} has no memory map in {device['where']} "
                          "u_boot_memory.by_loader, so where it puts the kernel is not known")
-    loader_dir = loader_dir or os.path.join(REPO_ROOT, built_conf.get("default_dir", "work/loader-build/h700"))
+    loader_dir = loader_dir or os.path.join(REPO_ROOT, built_conf.get("default_dir",
+                                                                            f"work/loader-build/{FAMILY.split('-')[0]}"))
     path = os.path.join(loader_dir, variant, built_conf.get("file_name", LOADER_BIN_NAME))
     if not os.path.isfile(path):
-        raise BuildError(f"default: loader {variant}: {path} is missing (tools/build_loader_h700.sh)")
+        raise BuildError(f"default: loader {variant}: {path} is missing ({chip_has('loader_build')})")
     return path, built[variant]
 
 
@@ -686,7 +712,7 @@ def check_loader_boot_command(path: str, variant: str, pin: dict) -> dict:
         with open(config_path, "rb") as fh:
             raw = fh.read()
     except OSError:
-        raise BuildError(f"default: loader {variant}: {config_path} is missing (tools/build_loader_h700.sh)")
+        raise BuildError(f"default: loader {variant}: {config_path} is missing ({chip_has('loader_build')})")
     if sha256_bytes(raw) != pin["config_sha256"]:
         raise BuildError(f"default: loader {variant}: {config_path} is not the pinned build's {LOADER_CONFIG_NAME}")
     values = {}
@@ -815,7 +841,7 @@ def read_bare_loader(path: str, pins: dict) -> dict:
     missing, larger than the gap before p1, no valid eGON header. A file that is not one of the
     loader builds pinned in the loader's pins file builds with a warning, as a kernel does."""
     if not os.path.isfile(path):
-        raise BuildError(f"loader: {path} is missing. tools/build_loader_h700.sh builds it")
+        raise BuildError(f"loader: {path} is missing. {chip_has('loader_build')} builds it")
     with open(path, "rb") as fh:
         data = fh.read()
     if len(data) > LOADER_RANGE_BYTES:
@@ -844,7 +870,10 @@ def check_loader_memory(loader: dict, device: dict, pins: dict) -> dict:
     """The loader's rail value for each memory type, {type: uV}. Every H700 loader detects the memory type
     (MEMORY_DETECT): the card takes only a bare loader pinned with memory_type detect and, for each type, a
     vdd_dram_mv_<type> equal to the device's memory.vdd_dram_mv, so no tree on the card states another rail than the
-    one SPL sets for its type."""
+    one SPL sets for its type. {} for a chip whose loader is built for one type: its SPL sets the rail, which the tree
+    leaves as it is."""
+    if not chip_has("memory_detect"):
+        return {}
     variant = loader.get("variant") if loader["kind"] == "bare" else None
     item = load_built_loader_pins(pins).get(variant) if variant else None
     if item is None:
@@ -869,7 +898,9 @@ def check_loader_memory(loader: dict, device: dict, pins: dict) -> dict:
 def load_loader_upgrade(loader: dict, pin: dict, pins: dict) -> dict:
     """What pploader needs to replace a released loader's first stage with this loader's: {"first_stage": its bytes,
     checked against the pinned SPL, "conf": upgrade.conf's text, "from": the names of the loaders it may replace, from
-    the chip's loader_upgrade.loaders file}."""
+    the chip's loader_upgrade.loaders file}. None for a chip without that section (no loader released yet)."""
+    if "loader_upgrade" not in pins:
+        return None
     where = pins["loader_upgrade"]["loaders"]
     try:
         with open(os.path.join(REPO_ROOT, where), "rb") as fh:
@@ -1115,8 +1146,9 @@ def dtb_vdd_dram(blob: bytes, nodes: list = None) -> tuple:
 
 
 def check_dtb(blob: bytes, device: dict) -> dict:
-    """vdd-dram fixed at device["vdd_dram"] (one memory type's rail) and the BL31 range reserved with no-map, read
-    from the blob with the V4's FDT walker (common.py, no dtc)."""
+    """vdd-dram fixed at device["vdd_dram"] (one memory type's rail; None, for a chip whose loader is built for one type:
+    not checked) and the BL31 range reserved with no-map, read from the blob with the V4's FDT walker (common.py, no
+    dtc)."""
     if len(blob) < 40 or struct.unpack(">I", blob[:4])[0] != 0xD00DFEED:
         raise BuildError("DTB: not a device tree blob")
     if struct.unpack(">I", blob[4:8])[0] != len(blob):
@@ -1125,7 +1157,7 @@ def check_dtb(blob: bytes, device: dict) -> dict:
     by_path = dict(nodes)
     path, values = dtb_vdd_dram(blob, nodes)
     want = device["vdd_dram"]
-    if values != (want, want):
+    if want is not None and values != (want, want):
         raise BuildError(f"DTB: vdd-dram ({path}) is {values[0]}-{values[1]} uV, not {want}-{want}: the memory rail "
                          f"of its type is {want} uV ({device.get('data_where', device['where'])} memory.vdd_dram_mv)")
     start, end = device["bl31"]
@@ -1154,7 +1186,7 @@ def check_dtb(blob: bytes, device: dict) -> dict:
         raise BuildError(f"DTB: {covering[0][0]} covers BL31 but has no no-map")
     model = fdt_string(blob, by_path.get("/", {}), "model")
     return {"sha256": sha256_bytes(blob), "bytes": len(blob), "model": model,
-            "vdd_dram": {"node": path, "microvolt": want},
+            "vdd_dram": {"node": path, "microvolt": want if want is not None else list(values)},
             "bl31_reserved": [{"node": c, "no_map": n, "start": hex(b), "end": hex(b + s)} for c, n, b, s in covering]}
 
 
@@ -1195,7 +1227,15 @@ def memory_trees(name: str, tree: dict, device: dict, pins: dict) -> dict:
     """One device tree's files on BOOT (MEMORY_DETECT above): {file: {memory_type, blob, report}}, the type whose rail
     the tree states with the tree's own bytes, the other with vdd_dram_twin; each checked with check_dtb at its type's
     rail. The extlinux FDT path for them goes in tree["fdt"]; for a panel tree read at boot (PANEL_LEVELS) the files are
-    named by the panel's level, and the path that reads the panel goes in tree["fdt_read"]."""
+    named by the panel's level, and the path that reads the panel goes in tree["fdt_read"]. For a chip whose loader is
+    built for one type: the tree under its own name."""
+    if not chip_has("memory_detect"):
+        if not BOOT_FILE_NAME.fullmatch(name):
+            raise BuildError(f"{name}: not a usable BOOT file name")
+        tree.update(fdt=name, panel_level=None, fdt_read=None)
+        return {name: {"memory_type": None, "blob": tree["blob"],
+                       "report": dict(tree["report"], made="the tree as built",
+                                      pinned_as=pinned_names(pins, tree["report"]["sha256"]))}}
     stem = panel_boot_stem(device, name)
     out = {}
     for kind in MEMORY_TYPES:
@@ -1236,8 +1276,8 @@ def load_tree(name: str, item: dict, kdir: str, device: dict) -> dict:
     with open(source, "rb") as fh:
         blob = fh.read()
     try:
-        kind = tree_memory_type(blob, device)
-        report = check_dtb(blob, dict(device, vdd_dram=device["vdd_dram_by_type"][kind]))
+        kind = tree_memory_type(blob, device) if chip_has("memory_detect") else None
+        report = check_dtb(blob, dict(device, vdd_dram=device["vdd_dram_by_type"][kind] if kind else None))
     except BuildError as exc:
         raise BuildError(f"{name}: {exc}")
     nodes = hdmi_status(blob)
@@ -1378,7 +1418,13 @@ def check_panels(pins: dict, device: dict) -> dict:
     """The device's panels (its data's display.panels; device.schema.json has their form), against the device's folder
     and pins: each panel's table is a file of the device's firmware/panels/, its tree's source
     devices/<device>/dts/<TREE_PREFIX><tree>.dts names that table (the panel's compatible), every tree source of dts/
-    is one panel's, and each tree is pinned under a kernel folder (kernel.pins <kernel>/<tree>). {name: tree}."""
+    is one panel's, and each tree is pinned under a kernel folder (kernel.pins <kernel>/<tree>). {name: tree}. For a
+    chip without panel tables (FAMILIES: the panel is in the device tree): {}, and display.panels is refused."""
+    if not chip_has("panel_tables"):
+        if device.get("panels") is not None:
+            raise BuildError(f"{device['data_where']}: display.panels is for a chip with panel tables: this chip's "
+                             "panel is in its device tree")
+        return {}
     rel_dir = pins["device"]["path"]
     device_dir = os.path.join(REPO_ROOT, rel_dir)
     where = f"{device['data_where']}: display.panels"
@@ -1437,7 +1483,7 @@ def panel_rotation(pins: dict, device: dict) -> int:
     panels that differ give 0: one word can't be right for both."""
     device_dir = os.path.join(REPO_ROOT, pins["device"]["path"])
     found = set()
-    for panel in device["panels"]:
+    for panel in device["panels"] or []:
         with open(os.path.join(device_dir, panel["table"]), "rb") as fh:
             found.add(make_panel_h700.show(fh.read())["rotation"])
     return found.pop() if len(found) == 1 and found <= {90, 270} else 0
@@ -1459,7 +1505,7 @@ def load_boot(*, candidate, default_path, device_dir, device_facts, from_default
     on its candidate pair."""
     device = load_device_record(pins)
     if frontend and frontend.get("logo") == "on":
-        warnings.append("frontend.json asks for the U-Boot logo: there is none on the RG SP; ignored")
+        warnings.append("frontend.json asks for the U-Boot logo: this loader has none; ignored")
     dflt = load_default(default_path or os.path.join(device_dir, DEFAULT_NAME), device)
     # The device's panels (device.json display.panels): against the device's folder.
     panel_trees = check_panels(pins, device)
@@ -1479,7 +1525,7 @@ def load_boot(*, candidate, default_path, device_dir, device_facts, from_default
             # A device with no default yet: its test images boot the candidate pair, so the first test image can be built.
             dflt = dict(dflt, default=candidate_pair(dflt, kit["where"]), on_candidate=True)
     elif not from_default:
-        raise BuildError("an H700 image is the device's default (from_default) or a test kit on it (kit_dir)")
+        raise BuildError(f"an {FAMILY.split('-')[0].upper()} image is the device's default (from_default) or a test kit on it (kit_dir)")
     entries = default_entries(dflt, device) if from_default else testkit.kit_entries(kit, device, sys.modules[__name__],
                                                                             dflt["default"])
     if not from_default and panel_levels(device):
@@ -1658,7 +1704,7 @@ def identify(*, boot_hashes, entries, loader, loader_upgrade, name, system_boot_
     loader range and the loaders it may replace; the image's label is the frontend's name (or the text menu's)."""
     return {"boot_identity": {"entries": entries["spec"], "entries_sha256": entries["sha256"], "boot_files": boot_hashes,
                               "system_boot": system_boot_hashes, "loader": loader["range_sha256"],
-                              "loader_upgrade": loader_upgrade["conf"]},
+                              "loader_upgrade": loader_upgrade and loader_upgrade["conf"]},
             "image_label": name}
 
 
@@ -1675,7 +1721,8 @@ def root_files(*, in_root, loader, loader_upgrade, pins, repo_root, stage, syste
         fh.write(conf)
     os.chmod(target, 0o644)
     return {"conf": conf, "system_boot_report": system_boot_report,
-            "loader_upgrade_report": common.stage_loader_upgrade(stage, pins, repo_root, loader_upgrade)}
+            "loader_upgrade_report": common.stage_loader_upgrade(stage, pins, repo_root, loader_upgrade)
+                                     if loader_upgrade else None}
 
 
 def check_root(*, frontend, frontend_words, overlay_words, stage, **_):
@@ -1712,17 +1759,19 @@ def manifest_part(*, boot_hashes, conf, default_report, device, dflt, entries, e
     """The boot module's part of the manifest (pipeline.build: after build_id, image, image_sha256 and image_bytes;
     the layout and the root's part, root.manifest_part, follow)."""
     return {
-        "device": f"{device['name']} (Allwinner H700)",
+        "device": f"{device['name']} ({chip_has('soc')})",
         "memory_detect": {
             "loader": loader["variant"], "rails_uv": memory_rails,
             "why": "the loader picks the memory type at boot; U-Boot proper loads the tree whose name ends with the "
-                   "type it trained ($memory_type), and boots none if that file is missing"},
+                   "type it trained ($memory_type), and boots none if that file is missing"}
+            if memory_rails else {"loader": loader["variant"], "rails_uv": None,
+                                  "why": "the loader is built for one memory type, whose rail its SPL sets"},
         "status": ("Built and checked on the host only: the "
                    f"{'candidate (no default yet)' if dflt.get('on_candidate') else 'default slot'} of the device's "
                    f"default ({entries['where']}), its loader, kernel and device tree each matching their pins"
                    f"{', with Wi-Fi' if wireless_on else ''}. No README.txt on BOOT." if from_default else
                    "Built and checked on the host only. Private test image, never released: the loader is "
-                   "built here (tools/build_loader_h700.sh) and has not run on a device until this image boots."),
+                   f"built here ({chip_has('loader_build')}) and has not run on a device until this image boots."),
         "device_default": dict({"file": dflt["where"], "sha256": dflt["sha256"],
                                 "default": None if dflt.get("on_candidate") else dflt["default"],
                                 "candidate": dflt["candidate"],
@@ -1796,11 +1845,11 @@ def build(out_dir: str, work_dir: str, kernel_dir: str, frontend_dir: str = None
     return pipeline.build(sys.modules[__name__], dict(locals()))
 
 
-DEFAULT_WORK = os.path.join("work", "h700-build")
+DEFAULT_WORK = os.path.join("work", "h700-build")   # tools/build_image.py --work-dir, for every device of the module
 
 
 def default_out(device: str) -> str:
-    """tools/build_image.py --out for an H700 device: work/images-<device> (H700 images stay out of dist/)."""
+    """tools/build_image.py --out for a sunxi device: work/images-<device> (these images stay out of dist/)."""
     return os.path.join("work", f"images-{device}")
 
 

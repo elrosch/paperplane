@@ -8,8 +8,8 @@
 #                       [--test KIT [--dev-version N] [--update-url URL]] [--candidate] [--out DIR] [--verify]
 #
 # --device: a folder of devices/ (a10mini-v4, the default; r36s, r36s-universal, r36h-promax, r36plus, rg-sp, rg34xx,
-# rg40xxh, rg35xx-plus, rg35xx-sp, rg40xxv, rgcubexx, rg35xx-h, rg35xx-pro, rg34xx-sp, rg28xx), first or among the
-# options. A device whose default.json names a candidate only builds with --test, or as a plain image on the candidate
+# rg40xxh, rg35xx-plus, rg35xx-sp, rg40xxv, rgcubexx, rg35xx-h, rg35xx-pro, rg34xx-sp, rg28xx, trimui-brick), first or
+# among the options. A device whose default.json names a candidate only builds with --test, or as a plain image on the candidate
 # with --candidate.
 #
 # KIND:

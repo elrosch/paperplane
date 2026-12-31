@@ -27,6 +27,7 @@ the device's state:
 | Anbernic RG35XX SP | `rg35xx-sp` | H700 | 640 x 480 | In testing |
 | Anbernic RG40XXV | `rg40xxv` | H700 | 640 x 480 | In testing |
 | Anbernic RG CubeXX | `rgcubexx` | H700 | 720 x 720 | In testing |
+| TrimUI Brick | `trimui-brick` | A133P | 1024 x 768 | In testing: no image yet ([a133p.md](a133p.md)) |
 
 R36S universal is for genuine R36S boards with Panel 4 (V12 Panel 4, V21, V22, R36XX, D3, R36H V20 and V21). Panel 0
 boards and clones are not supported; on a clone (a different power map) its image can damage the device.
@@ -57,6 +58,8 @@ Every H700 model has one folder and one image, whatever memory its units carry a
 they have. The boot loader detects LPDDR3 or LPDDR4 at start-up and loads the device tree for that memory type, and
 on models built with two panels it reads which panel is fitted. If the picture is missing or wrong, holding Volume
 Down while powering on selects the other panel; the choice is kept on `BOOT` until Volume Down is held again.
+
+The A133P's boot loader does not detect the memory type: it is built for LPDDR3.
 
 ## Adding a device
 

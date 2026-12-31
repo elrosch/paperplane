@@ -34,6 +34,21 @@
    ],
    "build": "tools/build_loader_h700.sh"
   },
+  "kernel-a133p": {
+   "paths": [
+    "work/kernel-build/a133p/b1/Image",
+    "work/kernel-build/a133p/b1/Image.lz4",
+    "work/kernel-build/a133p/b1/modules.tgz",
+    "work/kernel-build/a133p/b1/trimui-brick.dtb"
+   ],
+   "build": "tools/build_kernel.sh a133p b1"
+  },
+  "loader-a133p": {
+   "paths": [
+    "work/loader-build/a133p"
+   ],
+   "build": "tools/build_loader_a133p.sh"
+  },
   "mesa": {
    "paths": [
     "work/mesa-build/h700/install",
@@ -657,6 +672,17 @@
     "kernel-rk3326",
     "kernel-h700"
    ]
+  },
+  {
+   "name": "test_a133p_image",
+   "argv": [
+    "python3",
+    "-I",
+    "tests/unit/test_a133p_image.py"
+   ],
+   "tier": "fast",
+   "unittest": true,
+   "limit": 120
   },
   {
    "name": "test_patch_series",

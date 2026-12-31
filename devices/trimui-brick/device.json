@@ -1,0 +1,19 @@
+{
+  "format": 2,
+  "chip": "a133p",
+  "name": "TrimUI Brick",
+  "title": "TRIMUI BRICK",
+  "pins": "manifest/trimui-brick-image-inputs.json",
+  "input": {
+    "joypad": "TrimUI Brick Gamepad"
+  },
+  "display": {
+    "backlight_fallback": 160,
+    "width_px": 1024,
+    "height_px": 768,
+    "text_size": 2
+  },
+  "capabilities": {
+    "sticks": 0
+  }
+}

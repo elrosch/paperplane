@@ -1,0 +1,543 @@
+{
+ "comment": "Chip-wide pins of the A133P image builder; common.load_pins_parts merges them with each device's manifest/<device>-image-inputs.json, a key in both refused. The kernel's, the loader's and ppxrbt's outputs are not in the locks yet (tools/locks.py PENDING): they come from a build in the SDK.",
+ "format": 1,
+ "family": "a133p-extlinux",
+ "device_defaults": {
+  "input": {
+   "joypad": "gpio-keys-gamepad",
+   "power_key": "axp20x-pek",
+   "select_code": 314,
+   "start_code": 315,
+   "x_code": 307,
+   "y_code": 308,
+   "gamepad": {
+    "comment": "The gamepad as SDL sees it (Linux's gpio-keys defaults: bus 0x19, vendor 0x0001, product 0x0001, version 0x0100) and each button by its printed label with the code it sends; image/ports.py gamepad_line makes gamecontrollerdb.txt from it.",
+    "bus": "0x0019",
+    "vendor": "0x0001",
+    "product": "0x0001",
+    "version": "0x0100",
+    "buttons": {
+     "a": 305,
+     "b": 304,
+     "x": 307,
+     "y": 308,
+     "leftshoulder": 310,
+     "rightshoulder": 311,
+     "lefttrigger": 312,
+     "righttrigger": 313,
+     "back": 314,
+     "start": 315,
+     "guide": 316,
+     "dpup": 544,
+     "dpdown": 545,
+     "dpleft": 546,
+     "dpright": 547
+    },
+    "axes": {
+     "leftx": 0,
+     "lefty": 1
+    }
+   }
+  },
+  "display": {
+   "text_size": 1
+  },
+  "restart_word": "Restarting",
+  "loader": {
+   "kind": "sha256",
+   "read": "test_first_record_or_failure_poweroff"
+  },
+  "capabilities": {
+   "jack_speaker": true,
+   "sleep_on_charger": false,
+   "readahead": false,
+   "speaker_warmup": false,
+   "text_menu": false,
+   "sd_tuning_cache": false,
+   "reboot_test": false,
+   "hdmi": false,
+   "lid": false
+  },
+  "sequence": {
+   "dir": "extlinux",
+   "conf": "extlinux.conf",
+   "entry_max_bytes": 512,
+   "label": "LABEL"
+  },
+  "wifi": {
+   "keep_lease": false,
+   "ask_address": false,
+   "channel_first": false
+  },
+  "gpu_modules": [
+   "powervr",
+   "gpu_sched",
+   "drm_shmem_helper"
+  ],
+  "sleep_stub_regs": [],
+  "record": {
+   "devfreq": [
+    "1800000.gpu"
+   ],
+   "mixer_libpath": [],
+   "nodes": [],
+   "regulators": [
+    "vdd-dram",
+    "vdd-gpu-sys",
+    "vdd-cpu",
+    "vcc-io",
+    "vcc-wifi"
+   ],
+   "supplies": [],
+   "always": [
+    "stages",
+    "entry",
+    "backlight"
+   ]
+  },
+  "boot": {
+   "kernel_formats": [
+    "raw",
+    "lz4"
+   ],
+   "kernel_args": [
+    "root=/dev/mmcblk0p2",
+    "rootfstype=ext4",
+    "rootwait",
+    "ro",
+    "init=/init",
+    "fbcon=nodefer,logo-pos:center,logo-count:1",
+    "console=tty0",
+    "quiet",
+    "loglevel=3",
+    "print-fatal-signals=1",
+    "consoleblank=0",
+    "vt.global_cursor_default=0",
+    "mem_sleep_default=s2idle"
+   ],
+   "entry_args": [
+    "initcall_debug",
+    "log_buf_len=4M"
+   ],
+   "bl31_reserved": [
+    "0x40000000",
+    "0x40040000"
+   ],
+   "u_boot_memory": {
+    "kernel_addr_r": "0x40200000",
+    "fdt_addr_r": "0x4fa00000",
+    "kernel_comp_addr_r": "0x44000000",
+    "kernel_comp_size": "0xb000000",
+    "bootm_top": "0x4a000000",
+    "by_loader": {
+     "b1": {
+      "compressed_runs_unpacked": true
+     },
+     "b1plain": {}
+    }
+   }
+  },
+  "wireless": {
+   "chip": "XR829",
+   "bus": "sdio",
+   "sdio_id": "0a9e:2282",
+   "host": "4021000.mmc",
+   "host_alias": "mmc1",
+   "bluetooth": {
+    "chip": "XR829",
+    "uart": "5000400.serial",
+    "host_shared": true,
+    "attach": "ppxrbt",
+    "radio_module": "hci_uart",
+    "modules": [
+     {
+      "name": "serial_base",
+      "path": "kernel/drivers/tty/serial/serial_base.ko"
+     },
+     {
+      "name": "serial_mctrl_gpio",
+      "path": "kernel/drivers/tty/serial/serial_mctrl_gpio.ko"
+     },
+     {
+      "name": "8250_base",
+      "path": "kernel/drivers/tty/serial/8250/8250_base.ko"
+     },
+     {
+      "name": "8250",
+      "path": "kernel/drivers/tty/serial/8250/8250.ko"
+     },
+     {
+      "name": "8250_dw",
+      "path": "kernel/drivers/tty/serial/8250/8250_dw.ko"
+     },
+     {
+      "name": "bluetooth",
+      "path": "kernel/net/bluetooth/bluetooth.ko"
+     },
+     {
+      "name": "btrtl",
+      "path": "kernel/drivers/bluetooth/btrtl.ko"
+     },
+     {
+      "name": "hci_uart",
+      "path": "kernel/drivers/bluetooth/hci_uart.ko"
+     },
+     {
+      "name": "hid",
+      "path": "kernel/drivers/hid/hid.ko"
+     },
+     {
+      "name": "hidp",
+      "path": "kernel/net/bluetooth/hidp/hidp.ko"
+     },
+     {
+      "name": "uhid",
+      "path": "kernel/drivers/hid/uhid.ko"
+     },
+     {
+      "name": "hid_generic",
+      "path": "kernel/drivers/hid/hid-generic.ko"
+     },
+     {
+      "name": "led_class_multicolor",
+      "path": "kernel/drivers/leds/led-class-multicolor.ko"
+     },
+     {
+      "name": "hid_playstation",
+      "path": "kernel/drivers/hid/hid-playstation.ko"
+     },
+     {
+      "name": "usbhid",
+      "path": "kernel/drivers/hid/usbhid/usbhid.ko"
+     },
+     {
+      "name": "hid_sony",
+      "path": "kernel/drivers/hid/hid-sony.ko"
+     },
+     {
+      "name": "hid_nintendo",
+      "path": "kernel/drivers/hid/hid-nintendo.ko"
+     },
+     {
+      "name": "hid_microsoft",
+      "path": "kernel/drivers/hid/hid-microsoft.ko"
+     }
+    ],
+    "firmware_files": []
+   },
+   "interface": "wlan0",
+   "wpa_driver": "nl80211",
+   "modules": [
+    {
+     "name": "libarc4",
+     "path": "kernel/lib/crypto/libarc4.ko"
+    },
+    {
+     "name": "cfg80211",
+     "path": "kernel/net/wireless/cfg80211.ko"
+    },
+    {
+     "name": "mac80211",
+     "path": "kernel/net/mac80211/mac80211.ko"
+    },
+    {
+     "name": "xradio_wlan",
+     "path": "kernel/drivers/net/wireless/xradio/xradio_wlan.ko"
+    }
+   ],
+   "module_parameters": {},
+   "firmware_files": [],
+   "device_firmware": {
+    "folder": "xr829",
+    "files": [
+     "boot_xr829.bin",
+     "fw_xr829.bin",
+     "sdd_xr829.bin",
+     "fw_xr829_bt.bin"
+    ]
+   }
+  }
+ },
+ "system": "system",
+ "busybox": {
+  "package": "busybox-static",
+  "version": "1:1.37.0-6+b9",
+  "suite": "Debian 13.7 (trixie) main, arm64",
+  "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_arm64.deb",
+  "deb_sha256": "c833be48abfa16bc19c4966ec93e289ff1ce5d2f1476cad3a57bd105378cd15c",
+  "deb_member": "./usr/bin/busybox",
+  "binary_sha256": "7d93682be37cf6ed46699f6fff546b80bf133cf8ec342c2d04bc23387f78bc34",
+  "version_string": "BusyBox v1.37.0 (Debian 1:1.37.0-6+b9)",
+  "provenance": "SHA-256 matches the busybox-static stanza in the cached Packages.xz, whose hash matches the cached InRelease (its signature not checked)."
+ },
+ "busybox_boot": {
+  "comment": "The small musl start-up BusyBox (packages/busybox), installed as /bin/busybox-boot for the start-up scripts' #! lines; /bin/busybox and /bin/sh stay the full BusyBox.",
+  "package": "busybox",
+  "output": "busybox-boot",
+  "variant": "musl",
+  "pins_file": "packages/busybox/pins.json"
+ },
+ "games_setup": {
+  "comment": "Copied from chips/rk3326/chip.json games_setup: the static AArch64 ppgrow, used unchanged.",
+  "binaries": {
+   "ppgrow": {
+    "package": "ppgrow",
+    "output": "ppgrow"
+   }
+  }
+ },
+ "boot_control": {
+  "comment": "Copied from chips/rk3326/chip.json boot_control: the static AArch64 ppbootctl, used unchanged.",
+  "binaries": {
+   "ppbootctl": {
+    "package": "ppbootctl",
+    "output": "ppbootctl"
+   }
+  }
+ },
+ "update": {
+  "comment": "Copied from chips/rk3326/chip.json update: the static AArch64 ppupdate, used unchanged.",
+  "binaries": {
+   "ppupdate": {
+    "package": "ppupdate",
+    "output": "ppupdate"
+   }
+  }
+ },
+ "fat_repair": {
+  "comment": "Copied from chips/rk3326/chip.json fat_repair: the static AArch64 fsck.fat, fsck.exfat and e2fsck, used unchanged.",
+  "binaries": {
+   "fsck_fat": {
+    "package": "dosfstools",
+    "output": "fsck.fat"
+   },
+   "fsck_exfat": {
+    "package": "exfatprogs",
+    "output": "fsck.exfat"
+   },
+   "e2fsck": {
+    "package": "e2fsprogs",
+    "output": "e2fsck"
+   }
+  }
+ },
+ "frontend_args": [
+  {
+   "arg": "pp_livelog=1",
+   "needs": [
+    "pp_testlog=1"
+   ],
+   "why": "Test boots only: system/lib/paperplane/livelog.sh writes a live log to GAMES, synced every 2 s, so a hang or a forced power-off keeps the record up to it; needs pp_testlog=1."
+  },
+  {
+   "arg": "pp_ignore_power=1",
+   "why": "Power-cut tests: the menu ignores the Power key, so holding it lets the power chip cut the power, as a sudden power loss does."
+  },
+  {
+   "arg": "pp_hwtest=1",
+   "why": "The menu's test mode: one log line per raw key and switch event, a tone after the first frame and each volume change, and brightness writes logged with their raw value."
+  },
+  {
+   "arg": "pp_sleeploop",
+   "values": {
+    "min": 1,
+    "max": 200
+   },
+   "needs": [
+    "pp_testlog=1"
+   ],
+   "why": "Test boots only: during a game the menu sleeps and wakes the device <n> times, woken by the RTC alarm, and logs the sound hardware's state around each wake; needs pp_testlog=1."
+  },
+  {
+   "arg": "pp_sleeploop_gap",
+   "values": {
+    "min": 500,
+    "max": 60000
+   },
+   "needs": [
+    "pp_testlog=1",
+    "pp_sleeploop"
+   ],
+   "why": "With pp_sleeploop, the play time after each wake in ms instead of the loop's 2, 3, 5 and 10 s cycle, to reproduce a sound stall at a wake; needs pp_testlog=1."
+  }
+ ],
+ "entry_args": [
+  {
+   "arg": "regulator_ignore_unused",
+   "why": "Diagnostic entries only: unused regulators stay on past the kernel's 30 s switch-off, to tell whether a hang then is a rail the device tree does not claim."
+  },
+  {
+   "arg": "pm_async=off",
+   "why": "Suspends and resumes devices one at a time instead of in parallel, for a resume that misbehaves (ROCKNIX's patch 9901 does the same); on no entry by default."
+  }
+ ],
+ "overlay_args": [
+  {
+   "arg": "pp_testlog=1",
+   "why": "Makes a boot a test boot: the logger writes the boot record to GAMES with its test-only sections and the menu adds its own test-only lines; without it a record is written only after a failure."
+  }
+ ],
+ "frontend_static": [
+  {
+   "path": "/frontend/paperplane/pp-media",
+   "why": "The menu's box art and clip helper, kept static so that it starts with no library lookups; checked as the Wi-Fi tools are (check_static_program)."
+  }
+ ],
+ "loader": {
+  "first_sector": 16,
+  "end_sector": 32768,
+  "first_sector_evidence": "The boot ROM looks for a boot image at sector 16 (8 KiB) of the card (U-Boot v2026.01 doc/board/allwinner/sunxi.rst); ROCKNIX writes u-boot-sunxi-with-spl.bin there."
+ },
+ "kernel": {
+  "default_dir": "work/kernel-build/a133p",
+  "required_strings": [
+   "pp_boot: cntfrq=",
+   "pp_boot: early_us"
+  ],
+  "required_strings_why": "The stamp patch (packages/linux/patches/0001): without it a test boot measures nothing.",
+  "built_by": "tools/build_kernel.sh a133p b1 (recipes: packages/linux/package.json, chips/a133p/kernel/kernels.json)",
+  "uname_r": {
+   "b1/Image": "7.2.0-pp1-b1"
+  }
+ },
+ "games": {
+  "comment": "Games: the pinned Debian trixie libraries and glvnd of every device. Mesa named here is the Panfrost build: the PowerVR one, its Vulkan driver and the GPU's firmware have no recipe yet, and no module set is pinned, so an image with a frontend is refused (docs/a133p.md).",
+  "libs": {
+   "manifest": "packages/debian-sets/games-libs.json",
+   "default_dir": "work/h700-libs/root"
+  },
+  "glvnd": {
+   "manifest": "packages/debian-sets/games-glvnd.json",
+   "default_dir": "work/h700-glvnd/root",
+   "why": "glvnd's run-time libraries, a set of their own so that packages/debian-sets/games-libs.json, which the RK3326 pins name by hash, stays as it is."
+  },
+  "mesa": {
+   "manifest": "packages/mesa/pins.json",
+   "default_dir": "work/mesa-build/h700/install",
+   "device_files": [
+    "usr/lib/aarch64-linux-gnu/libgallium-26.2.4.so",
+    "usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0.0.0",
+    "usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0",
+    "usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so",
+    "usr/share/glvnd/egl_vendor.d/50_mesa.json"
+   ],
+   "why": "Run-time files only; Mesa is built with glvnd, whose libEGL.so.1 finds libEGL_mesa.so.0 by usr/share/glvnd/egl_vendor.d/50_mesa.json."
+  },
+  "modules": {}
+ },
+ "wireless": {
+  "bus": "sdio",
+  "bus_evidence": "Every device of this chip has its Wi-Fi chip on this bus (mmc1, xradio_wlan); image/wireless.py load_record refuses a wireless section on another.",
+  "comment": "Wi-Fi: the kernel build's Wi-Fi modules, and the static tools and CA bundle of chips/rk3326/chip.json. The XR829's firmware has no licence that allows passing it on: it is in no image, and the system takes it from the device (device_defaults.wireless.device_firmware).",
+  "tools": {
+   "comment": "Copies of the RK3326 chip's pins (wpa_supplicant 2.12 and wpa_cli: packages/wpa-supplicant, musl static, nl80211 and wext; ppsntp, ppxferd, dropbear and sftp-server: packages/ppsntp, ppxferd, dropbear and openssh-sftp, musl static; all from the build cache).",
+   "binaries": {
+    "wpa_supplicant": {
+     "package": "wpa-supplicant",
+     "output": "wpa_supplicant"
+    },
+    "wpa_cli": {
+     "package": "wpa-supplicant",
+     "output": "wpa_cli"
+    },
+    "ppsntp": {
+     "package": "ppsntp",
+     "output": "ppsntp"
+    },
+    "ppxferd": {
+     "package": "ppxferd",
+     "output": "ppxferd"
+    },
+    "dropbear": {
+     "package": "dropbear",
+     "output": "dropbear"
+    },
+    "sftp-server": {
+     "package": "openssh-sftp",
+     "output": "sftp-server"
+    }
+   }
+  },
+  "ca_bundle": {
+   "installed_as": "/etc/ssl/certs/ca-certificates.crt",
+   "in_images": "With Wi-Fi (the device data's wireless section)",
+   "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+   "bytes": 200116,
+   "certificates": 118,
+   "mozilla_as_of": "2026-11-05",
+   "url": "https://curl.se/ca/cacert-2026-11-05.pem",
+   "published_sha256": "https://curl.se/ca/cacert-2026-11-05.pem.sha256",
+   "downloaded": "2026-11-10",
+   "refresh": "With the RK3326's two ca_bundle pins (chips/rk3326/chip.json tls and wireless): curl's newest dated bundle and its .sha256, its roots counted by image/common.py parse_ca_bundle (80 to 400)."
+  }
+ },
+ "bluetooth": {
+  "comment": "Bluetooth, as chips/h700/chip.json has it, and the program that loads the XR829's Bluetooth firmware (packages/ppxrbt).",
+  "libs": {
+   "manifest": "packages/debian-sets/bt-libs.json",
+   "default_dir": "work/h700-bt-libs/root"
+  },
+  "agent": {
+   "path": "work/ppbt-agent/out/ppbt-agent",
+   "source": "packages/ppbt-agent/ppbt-agent.c",
+   "build": "tools/build_ppbt_agent.sh",
+   "toolchain": "binutils 2.44-3; gcc-14 14.2.0-19; libc6-dev 2.41-12+deb13u4"
+  },
+  "attach": {
+   "package": "ppxrbt",
+   "output": "ppxrbt"
+  }
+ },
+ "bt_audio": {
+  "comment": "Bluetooth audio: what image/btaudio.py stages in every image with Bluetooth and the games set: BlueALSA, the ppbt-audio relay, their libraries and snd-aloop.ko, which ppbt loads when an audio stream appears.",
+  "libs": {
+   "manifest": "packages/debian-sets/btaudio-libs.json",
+   "default_dir": "work/h700-btaudio-libs/root"
+  },
+  "binaries": {
+   "bluealsad": {
+    "package": "bluez-alsa",
+    "output": "bluealsad"
+   },
+   "bluealsactl": {
+    "package": "bluez-alsa",
+    "output": "bluealsactl"
+   },
+   "pcm_plugin": {
+    "package": "bluez-alsa",
+    "output": "libasound_module_pcm_bluealsa.so"
+   },
+   "ppbt-audio": {
+    "package": "ppbt-audio",
+    "output": "ppbt-audio"
+   },
+   "licence": {
+    "package": "bluez-alsa",
+    "output": "LICENSE"
+   }
+  }
+ },
+ "netapps": {
+  "comment": "Tailscale and Syncthing: the upstream static programs and each kernel build's tun.ko, staged by image/netapps.py on every root with Wi-Fi; ppts loads tun.ko at Tailscale's first start.",
+  "binaries": {
+   "tailscaled": {
+    "package": "tailscale",
+    "file": "tailscale_1.106.4_arm64.tgz",
+    "member": "tailscale_1.106.4_arm64/tailscaled",
+    "installed_as": "/usr/sbin/tailscaled"
+   },
+   "tailscale": {
+    "package": "tailscale",
+    "file": "tailscale_1.106.4_arm64.tgz",
+    "member": "tailscale_1.106.4_arm64/tailscale",
+    "installed_as": "/usr/sbin/tailscale"
+   },
+   "syncthing": {
+    "package": "syncthing",
+    "file": "syncthing-linux-arm64-v2.1.7.tar.gz",
+    "member": "syncthing-linux-arm64-v2.1.7/syncthing",
+    "installed_as": "/usr/sbin/syncthing"
+   }
+  }
+ }
+}

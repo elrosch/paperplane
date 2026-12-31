@@ -271,7 +271,8 @@ def stage_wireless(stage: str, wireless: dict, trees: dict, tools: dict, firmwar
     """Writes the Wi-Fi files (the module trees are staged with stage_games): the tools at
     /usr/sbin (0755), device.conf, the resolv.conf link, the TLS roots, the firmware and licence
     (0644). Refused: any of these paths already on the root. Returns the report."""
-    for rel in wifi_owned_paths(firmware):
+    links = device_firmware_link(wireless["record"])
+    for rel in wifi_owned_paths(firmware) + tuple(links):
         if os.path.lexists(os.path.join(stage, *rel.split("/"))):
             raise BuildError(f"/{rel} is on the root before the Wi-Fi files: only the builder writes it")
     record = wireless["record"]
@@ -298,6 +299,13 @@ def stage_wireless(stage: str, wireless: dict, trees: dict, tools: dict, firmwar
         os.chmod(target, 0o644)
         report["firmware"]["/" + rel] = {"sha256": item["sha256"], "bytes": item["bytes"], "name": item["name"],
                                          "from": item["source"], "why": item["why"], "mode": "0644"}
+    for rel, to in links.items():
+        target = os.path.join(stage, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        os.symlink(to, target)
+    report["device_firmware"] = {"links": {"/" + rel: to for rel, to in links.items()},
+                                 "files": record["device_firmware"]["files"],
+                                 "why": "in no image: the running system takes them from the device"} if links else None
     conf = device_conf(record, trees, sleep_hook, wireless["origin"])
     target = os.path.join(stage, PPWIFI_DEVICE_CONF)
     os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -334,7 +342,21 @@ WIRELESS_KEY = "wireless"
 BUS_KEYS = {"usb": {"chip", "bus", "usb_id", "usb_path", "host", "driver", "bluetooth", "interface", "wpa_driver",
                     "modules", "module_parameters", "firmware_files"},
             "sdio": {"chip", "bus", "sdio_id", "host", "host_alias", "bluetooth", "interface", "wpa_driver", "modules",
-                     "module_parameters", "firmware_files"}}
+                     "module_parameters", "firmware_files", "device_firmware"}}
+# Firmware with no licence that allows passing it on (the A133P's XR829), so no image holds it: the wireless section's
+# device_firmware names the folder of /lib/firmware its drivers read and its files. The image has only a link there,
+# /lib/firmware/<folder> -> DEVICE_FIRMWARE_RUN/<folder>, and the running system fills the target from the device itself.
+DEVICE_FIRMWARE_RUN = "/run/ppfw"
+FIRMWARE_FOLDER = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+FIRMWARE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
+
+
+def device_firmware_link(record: dict) -> dict:
+    """{root path: link target} of a wireless record's device_firmware; {} without one."""
+    item = record.get("device_firmware")
+    if not item:
+        return {}
+    return {f"{FIRMWARE_ROOT[1:]}{item['folder']}": f"{DEVICE_FIRMWARE_RUN}/{item['folder']}"}
 
 
 def firmware_manifest(pins: dict) -> str:
@@ -397,6 +419,15 @@ def load_record(device_dir: str, pins: dict, firmware_manifest: str, required: b
     files = record.get("firmware_files")
     if not isinstance(files, list) or not all(isinstance(f, str) and f for f in files) or len(set(files)) != len(files):
         bad(f"firmware_files must list names from {firmware_manifest}, once each")
+    if "device_firmware" in record:
+        item = record["device_firmware"]
+        if not isinstance(item, dict) or set(item) != {"folder", "files"} or \
+                not FIRMWARE_FOLDER.fullmatch(str(item["folder"])) or not isinstance(item["files"], list) or \
+                not item["files"] or not all(isinstance(f, str) and FIRMWARE_NAME.fullmatch(f) for f in item["files"]) \
+                or len(set(item["files"])) != len(item["files"]):
+            bad("device_firmware: {folder (of /lib/firmware), files (its file names, once each)}")
+        if any(f.split("/")[0] == item["folder"] for f in files):
+            bad(f"device_firmware: firmware_files has files of {item['folder']}/ too: an image holds none of them")
     return {"record": record, "where": where, "sha256": devicedata.canonical_sha256(record),
             "origin": devicedata.source_of(data, WIRELESS_KEY),
             "bt_origin": devicedata.source_of(data, f"{WIRELESS_KEY}.bluetooth")}

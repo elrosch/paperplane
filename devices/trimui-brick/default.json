@@ -1,0 +1,19 @@
+{
+  "format": 2,
+  "default": null,
+  "candidate": {
+    "picked": "The loader, kernel and tree of the bring-up images, which have booted on one Brick. No image of this builder has booted yet.",
+    "loader": {
+      "variant": "b1"
+    },
+    "kernel": {
+      "name": "b1",
+      "file": "b1/Image.lz4",
+      "format": "lz4",
+      "unpacks_to": "b1/Image"
+    },
+    "device_tree": {
+      "file": "b1/trimui-brick.dtb"
+    }
+  }
+}

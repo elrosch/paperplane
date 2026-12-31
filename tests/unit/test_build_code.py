@@ -25,7 +25,8 @@ TOOLS = os.path.join(ROOT, "tools")
 sys.path.insert(0, TOOLS)
 import locks  # noqa: E402  (tools/locks.py: a pins file with its lock)
 # image/common.py FAMILIES: each family's boot module (image/boot/).
-FAMILIES = {"rk3326-extlinux": "image/boot/rockchip.py", "h700-extlinux": "image/boot/extlinux.py"}
+FAMILIES = {"rk3326-extlinux": "image/boot/rockchip.py", "h700-extlinux": "image/boot/extlinux.py",
+            "a133p-extlinux": "image/boot/extlinux.py"}
 
 # In the build's own process: build, then name the repository's Python files it imported and what the id covers.
 PROBE = """

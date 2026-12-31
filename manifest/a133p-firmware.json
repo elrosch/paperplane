@@ -1,0 +1,4 @@
+{
+ "note": "Firmware files for the A133P's images: none yet. The XR829's (Wi-Fi and Bluetooth) have no licence that allows passing them on, so the system takes them from the device (chips/a133p/chip.json device_defaults.wireless.device_firmware). The GPU's, for the PowerVR driver, goes here with Mesa's PowerVR recipe.",
+ "files": []
+}

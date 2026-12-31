@@ -77,6 +77,8 @@ def select(device: str):
     refused, and so are pins of another device: a family never builds one device with another's pins."""
     module = family(device)
     record, where = device_record(device)
+    if hasattr(module, "FAMILIES"):    # a module of several chips
+        module.FAMILY = common.devicedata.load_chip(os.path.dirname(DEVICES_DIR), record["chip"])["family"]
     module.MANIFEST = common.device_pins_file(record, where)
     if not os.path.isfile(os.path.join(module.REPO_ROOT, module.MANIFEST)):
         raise common.BuildError(f"{where}: pins {module.MANIFEST}: no such file")

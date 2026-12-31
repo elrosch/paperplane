@@ -1,0 +1,19 @@
+{
+ "note": "The A133P boot loader's outputs, read by image/boot/extlinux.py; the recipe is chips/a133p/loader/loader.json. Not built in the SDK yet, so without a lock (tools/locks.py PENDING).",
+ "outputs": {
+  "b1": {
+   "u-boot-sunxi-with-spl.bin": {},
+   ".config": {},
+   "bl31.bin": {},
+   "sunxi-spl.bin": {},
+   "memory_type": "lpddr3"
+  },
+  "b1plain": {
+   "u-boot-sunxi-with-spl.bin": {},
+   ".config": {},
+   "bl31.bin": {},
+   "sunxi-spl.bin": {},
+   "memory_type": "lpddr3"
+  }
+ }
+}
