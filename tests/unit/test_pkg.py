@@ -29,7 +29,10 @@ BUILT = {"ppsntp": ["ppsntp"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"],
          "wpa-supplicant": ["wpa_supplicant", "wpa_cli"],
          "bluez-alsa": ["bluealsad", "bluealsactl", "libasound_module_pcm_bluealsa.so",
                         "libasound_module_ctl_bluealsa.so", "LICENSE", "toolchain.txt"],
-         "ppbt-audio": ["ppbt-audio", "toolchain.txt"], "ppxrbt": ["ppxrbt"]}
+         "ppbt-audio": ["ppbt-audio", "toolchain.txt"], "ppxrbt": ["ppxrbt"],
+         "vulkan-loader": ["libvulkan.so.1", "LICENSE"],
+         "mesa-powervr": ["libvulkan_powervr_mesa.so", "powervr_mesa_icd.json", "libgallium-27.0.0-devel.so",
+                          "libEGL_mesa.so.0", "libgbm.so.1", "dri_gbm.so", "50_mesa.json"]}
 # Every package built per chip (build.chips: rk3326 and h700), the frontends': RetroArch and the libretro
 # cores, which the custom menu packs from the build cache (its scripts/stage_packages.py).
 CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_libretro.so",
@@ -54,9 +57,12 @@ PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.it
             "libretro-ppsspp": ["ppsspp_libretro.so", "ppsspp-system.tar"],
             "ppsspp-standalone": ["ppsspp-standalone.tar"]}
 CHIPS = ["h700", "rk3326"]
-# The A133P's: every core but the two ARQ cores its image leaves out. Its RetroArch has a recipe of its own
-# (chips/a133p/retroarch), and standalone PPSSPP draws with OpenGL only.
-A133P = [n for n in CORES if n not in ("libretro-arqgba", "libretro-arqsnes")]
+# The A133P's: RetroArch, and every core but the two ARQ cores its image leaves out. Standalone PPSSPP draws with
+# OpenGL only.
+A133P = ["retroarch"] + [n for n in CORES if n not in ("libretro-arqgba", "libretro-arqsnes")]
+# What its GPU, with a Vulkan driver, changes.
+A133P_ENV = {"libretro-flycastvl": {"PP_VULKAN": "1"},
+             "retroarch": {"RA_VARIANT": "vulkan", "RA_CHIP_PATCHES": "chips/a133p/retroarch/patches"}}
 
 
 def load(rel):
@@ -308,8 +314,7 @@ class FrontendPackages(unittest.TestCase):
             recipe = pkg.load(f"{name}:h700")
             chips = {"rk3326": {flag[name]: "-mcpu=cortex-a35"}, "h700": {flag[name]: "-mcpu=cortex-a53"}}
             if name in A133P:
-                chips["a133p"] = {flag[name]: "-mcpu=cortex-a53",
-                                  **({"PP_VULKAN": "1"} if name == "libretro-flycastvl" else {})}
+                chips["a133p"] = {flag[name]: "-mcpu=cortex-a53", **A133P_ENV.get(name, {})}
             self.assertEqual(recipe["build"]["chips"], chips, name)
             gl = name in ("retroarch", "libretro-parallel-n64", "libretro-mupen64plus-next", "libretro-flycastvl", "libretro-ppsspp",
                           "ppsspp-standalone")

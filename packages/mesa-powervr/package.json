@@ -1,0 +1,32 @@
+{
+ "comment": "Mesa for the A133P's PowerVR GE8300: its Vulkan driver, and OpenGL ES on top of it (Zink) with EGL and GBM through glvnd. Not packages/mesa's source: the GE8300 needs the patches of the TrimUI mainline port, which are on Mesa's main branch and kept by that project as one commit (its patches/mesa has them one by one, with their authors). It also takes packages/mesa/patches/0002 (libgbm's own calls stay its own). The other chips' Mesa stays packages/mesa.",
+ "format": 1,
+ "name": "mesa-powervr",
+ "version": "27.0.0-devel",
+ "licence": "MIT (most files), with other per-file terms: docs/license.rst and licenses/ in the tarball",
+ "source": {
+  "name": "Mesa with the GE8300 patches",
+  "repo": "https://github.com/Trimui-Squeezers/mesa-powervr",
+  "commit": "7ba8c9e9b193f78ae8f3f5e0b900bbe5111055c6",
+  "file": "mesa-powervr-7ba8c9e9b193f78ae8f3f5e0b900bbe5111055c6.tar.gz",
+  "url": "https://codeload.github.com/Trimui-Squeezers/mesa-powervr/tar.gz/7ba8c9e9b193f78ae8f3f5e0b900bbe5111055c6",
+  "sha256": "3b47bddf57eac50244d2452c9f3c6cd1573dbaf7829d39eab67339d0d0d8d53f",
+  "bytes": 134551797,
+  "licence": "MIT"
+ },
+ "build": {
+  "sdk": "glibc",
+  "set": "games",
+  "script": "packages/mesa-powervr/build.sh",
+  "shell": "bash",
+  "inputs": ["packages/mesa/patches/0002-gbm-bind-own-functions-locally.patch"],
+  "deps": [
+   {"from": "packages/debian-sets/games-glvnd.json", "key": "tree", "as": "glvnd"},
+   {"from": "packages/debian-sets/gl-build-debs.json", "key": "tree", "as": "gl-build"}
+  ],
+  "env": {"SOURCE_DATE_EPOCH": "1794441600", "TZ": "UTC", "LC_ALL": "C.UTF-8"},
+  "outputs": ["libvulkan_powervr_mesa.so", "powervr_mesa_icd.json", "libgallium-27.0.0-devel.so", "libEGL_mesa.so.0", "libgbm.so.1",
+              "dri_gbm.so", "50_mesa.json"],
+  "toolchain": "Debian trixie GCC 14.2.0-19, binutils 2.44-3, meson 1.7.0, ninja 1.12.1, LLVM 19.1.7 (sdk/glibc, set games)"
+ }
+}

@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_image  # noqa: E402
-from image import bluetooth, common, release, testkit, wireless  # noqa: E402
+from image import bluetooth, common, games, release, testkit, wireless  # noqa: E402
 
 DEVICE = "trimui-brick"
 RAIL = (1100000, 1200000)   # the tree gives vdd-dram a range: the loader has set the rail
@@ -216,6 +216,47 @@ class Radio(unittest.TestCase):
         # Every other device: no link.
         for device in ("rg-sp", "a10mini-v4"):
             self.assertEqual(wireless.device_firmware_link(common.device_data(ROOT, device)["data"]["wireless"]), {})
+
+    def graphics(self, change=lambda g: None, manifest=None):
+        """load_graphics on the chip's own section with stand-ins for its packages' outputs."""
+        elf = {"libvulkan.so.1", "libEGL_mesa.so.0", "libgbm.so.1", "libgallium-27.0.0-devel.so"}
+        data = {"powervr_mesa_icd.json": b'{"ICD": {"library_path": "/usr/lib/aarch64-linux-gnu/libvulkan_powervr_mesa.so"}}',
+                "50_mesa.json": b'{"ICD": {"library_path": "libEGL_mesa.so.0"}}'}
+        pins = copy.deepcopy(self.pins)
+        for name, pin in pins["graphics"]["binaries"].items():
+            pin.update(sha256="0" * 64, bytes=1)
+        change(pins["graphics"])
+        taken = {"files": {"lib/firmware/powervr/x.fw": {"data": b"fw"}}}
+        with unittest.mock.patch.object(common, "read_pinned", lambda root, pin, what: data.get(pin["output"], pin["output"].encode())), \
+                unittest.mock.patch.object(games, "elf_dynamic", lambda blob, rel: {"soname": blob.decode() if blob.decode() in elf else None}), \
+                unittest.mock.patch.object(wireless, "load_firmware", lambda names, *_a: taken):
+            return games.load_graphics(pins, "chip.json", self.manifest)["files"]
+
+    def test_the_gpu_driver_from_its_packages(self):
+        files = self.graphics()
+        self.assertEqual(files["etc/modprobe.d/paperplane.conf"]["data"], b"options powervr exp_hw_support=1\n")
+        for rel in ("usr/lib/aarch64-linux-gnu/libvulkan.so.1", "usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so",
+                    "usr/share/vulkan/icd.d/powervr_mesa_icd.json", "lib/firmware/powervr/x.fw"):
+            self.assertIn(rel, files)
+        # Every output that a package names, once.
+        for package in ("mesa-powervr", "vulkan-loader"):
+            with open(os.path.join(ROOT, "packages", package, "package.json")) as fh:
+                outputs = set(json.load(fh)["build"]["outputs"]) - {"LICENSE"}
+            self.assertEqual({p["output"] for p in self.pins["graphics"]["binaries"].values() if p["package"] == package},
+                             outputs)
+
+    def test_the_gpu_driver_refusals(self):
+        def lib(**change):
+            return lambda g: g["binaries"]["libgbm.so.1"].update(change)
+        for change, why in ((lib(sha256=None), "no lock yet"), (lib(installed_as="/usr/bin/x"), "no library"),
+                            (lib(installed_as="/usr/lib/aarch64-linux-gnu/libother.so"), "its soname is"),
+                            (lambda g: g["binaries"].pop("libEGL_mesa.so.0"), "not one of the libraries"),
+                            (lambda g: g.update(module_options={"powervr": {"a b": "1"}}), "module_options")):
+            with self.subTest(why=why), self.assertRaisesRegex(common.BuildError, why):
+                self.graphics(change)
+        # The committed pins: no hash before the first build in the SDK.
+        with self.assertRaisesRegex(common.BuildError, "no lock yet"):
+            games.load_graphics(self.pins, "chip.json", self.manifest)
 
     def test_device_firmware_conf(self):
         item = self.record["record"]["device_firmware"]

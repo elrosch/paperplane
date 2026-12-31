@@ -1,7 +1,8 @@
-# RetroArch for one chip (tools/pkg.py: retroarch:rk3326, retroarch:h700), in the glibc SDK (set retroarch: Debian
+# RetroArch for one chip (tools/pkg.py: retroarch:rk3326, retroarch:h700, retroarch:a133p), in the glibc SDK (set retroarch: Debian
 # trixie, GCC 14, glibc 2.41, the roots' own): the pinned source (/dl), PaperPlane's patches in number order
 # (packages/retroarch/patches), the configure options of the shipping build (packages/retroarch/variants.sh), the
-# chip's CPU flag (CPU, from the recipe's build.chips) the only difference between chips.
+# chip's CPU flag (CPU, from the recipe's build.chips) the only difference between chips, except the A133P: its GPU has a
+# Vulkan driver, so it has RetroArch's (RA_VARIANT vulkan) and patches of its own (RA_CHIP_PATCHES).
 # PaperPlane's Mesa install and glvnd's trees (/deps: packages/mesa/pins.json, packages/debian-sets/games-glvnd.json
 # and gl-build-debs.json) give the EGL, GLESv2 and GBM headers, pkg-config files and libraries: the roots' own.
 #
@@ -14,7 +15,7 @@ set -eu
 RA_OUT=/out
 P=/in/packages/retroarch
 . $P/variants.sh
-FLAGS=$(ra_flags ship)
+FLAGS=$(ra_flags "${RA_VARIANT:-ship}")
 J=${JOBS:-$(nproc)}
 
 # Mesa: EGL, GLESv2 and GBM, at the paths its pkg-config files name (prefix /usr). The Mesa is built with glvnd:
@@ -35,6 +36,11 @@ cd /build/ra
 for p in "$P"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
   patch -p1 < "$p" >> "$RA_OUT/patch.log" 2>&1 || { cat "$RA_OUT/patch.log"; exit 1; }
 done
+if [ -n "${RA_CHIP_PATCHES:-}" ]; then
+  for p in /in/"$RA_CHIP_PATCHES"/[0-9][0-9][0-9][0-9]-*.patch; do
+    patch -p1 < "$p" >> "$RA_OUT/patch.log" 2>&1 || { cat "$RA_OUT/patch.log"; exit 1; }
+  done
+fi
 if grep -qiE 'fuzz|offset|reject|fail' "$RA_OUT/patch.log"; then cat "$RA_OUT/patch.log"; exit 1; fi
 
 export CFLAGS="-O2 $CPU -pipe -ffunction-sections -fdata-sections"

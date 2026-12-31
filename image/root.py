@@ -263,8 +263,10 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
     if games_on:
         games_in = {"libs": games_lib.load_games_libs(libs_dir or os.path.join(repo_root, games_pins["libs"]["default_dir"]),
                                                       games_pins, repo_root),
-                    "mesa": games_lib.load_games_mesa(mesa_dir or os.path.join(repo_root, games_pins["mesa"]["default_dir"]),
-                                                      games_pins)}
+                    "mesa": games_lib.load_graphics(pins, pins_file, wireless_lib.firmware_manifest(pins), repo_root)
+                    if "graphics" in pins else
+                    games_lib.load_games_mesa(mesa_dir or os.path.join(repo_root, games_pins["mesa"]["default_dir"]),
+                                              games_pins)}
     # Ports (the frontend's "ports": true): the Ports userland on top of games (PortMaster, plan option A).
     ports_on = bool(frontend and frontend.get("ports"))
     ports = ports_pins = None
@@ -542,7 +544,7 @@ def manifest_part(*, applets, bb, bb_boot, boot_control_report, bt_audio_report,
             "libs": {"dir": libs_dir or games_pins["libs"]["default_dir"], "manifest": games_in["libs"]["manifest"],
                      "manifest_sha256": games_in["libs"]["manifest_sha256"]},
             "glvnd": games_in["libs"].get("glvnd"),
-            "mesa": {"dir": mesa_dir or games_pins["mesa"]["default_dir"], "manifest": games_in["mesa"]["manifest"],
+            "mesa": {"dir": None if "graphics" in pins else mesa_dir or games_pins["mesa"]["default_dir"], "manifest": games_in["mesa"]["manifest"],
                      "manifest_sha256": games_in["mesa"]["manifest_sha256"]},
             "staged": games_staged,
         },
