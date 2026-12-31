@@ -6,6 +6,7 @@
   "licence": "GPL-2.0-only",
   "build": {
     "sdk": "musl",
+    "set": "wifi",
     "script": "packages/ppxrbt/build.sh",
     "inputs": ["packages/ppxrbt/ppxrbt.c"],
     "outputs": ["ppxrbt"],
