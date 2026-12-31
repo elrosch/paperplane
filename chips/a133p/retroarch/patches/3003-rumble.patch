@@ -1,0 +1,218 @@
+Origin: ours (PaperPlane).
+Licence: GPL-3.0-or-later, as RetroArch.
+Rumble with the linuxraw joypad driver, which has none: a USB or Bluetooth pad's own motors, or the device's for its
+own buttons. Stopped while RetroArch's menu is open or the game is paused.
+
+--- a/input/drivers_joypad/linuxraw_joypad.c
++++ b/input/drivers_joypad/linuxraw_joypad.c
+@@ -23,6 +23,8 @@
+ 
+ #include <sys/types.h>
+ #include <sys/inotify.h>
++#include <sys/ioctl.h>
++#include <linux/input.h>
+ #include <linux/joystick.h>
+ 
+ #include <fcntl.h>
+@@ -33,6 +35,11 @@
+ 
+ #include "../input_driver.h"
+ 
++#ifdef HAVE_MENU
++#include "../../menu/menu_driver.h"
++#endif
++#include "../../runloop.h"
++
+ #include "../../verbosity.h"
+ #include "../../tasks/tasks_internal.h"
+ 
+@@ -54,6 +61,149 @@
+ static int linuxraw_inotify                            = 0;
+ static bool linuxraw_hotplug                           = false;
+ 
++/* PaperPlane: rumble. A pad with a motor of its own (a USB or Bluetooth one) gets a game's two strengths as they are.
++ * The device's own buttons have none, and use the device's motor, an input device of the kernel's vibrator drivers. */
++struct linuxraw_rumble
++{
++   int fd;            /* the motor's event device; 0 not looked for yet, -1 none */
++   int effect;        /* its effect's id, -1 before the first */
++   bool own;          /* the device's motor: one strength */
++   uint16_t strong, weak;
++};
++static struct linuxraw_rumble linuxraw_rumbles[MAX_USERS];
++
++static int linuxraw_open_motor(const char *node, bool by_name)
++{
++   char path[64], name[128];
++   unsigned long bits[(FF_MAX + 8 * sizeof(long)) / (8 * sizeof(long))];
++   const unsigned word = 8 * sizeof(long);
++   int fd;
++
++   snprintf(path, sizeof(path), "/dev/input/%s", node);
++   if ((fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0)
++      return -1;
++   memset(bits, 0, sizeof(bits));
++   memset(name, 0, sizeof(name));
++   if (     ioctl(fd, EVIOCGBIT(EV_FF, sizeof(bits)), bits) >= 0
++         && (bits[FF_RUMBLE / word] >> (FF_RUMBLE % word) & 1)
++         && (!by_name || (ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name) >= 0
++               && strstr(name, "vibrator"))))
++      return fd;
++   close(fd);
++   return -1;
++}
++
++static void linuxraw_find_motor(unsigned pad, struct linuxraw_rumble *r)
++{
++   char path[64], node[16];
++   unsigned i;
++   unsigned bus = 0;
++   FILE *f;
++
++   r->fd     = -1;
++   r->effect = -1;
++   r->own    = false;
++   for (i = 0; i < 64 && r->fd < 0; i++)
++   {
++      snprintf(node, sizeof(node), "event%u", i);
++      snprintf(path, sizeof(path), "/sys/class/input/js%u/device/%s", pad, node);
++      if (access(path, F_OK) == 0)
++         r->fd = linuxraw_open_motor(node, false);
++   }
++   if (r->fd < 0)
++   {
++      snprintf(path, sizeof(path), "/sys/class/input/js%u/device/id/bustype", pad);
++      if ((f = fopen(path, "r")))
++      {
++         if (fscanf(f, "%x", &bus) != 1)
++            bus = 0;
++         fclose(f);
++      }
++      if (bus && bus != BUS_USB && bus != BUS_BLUETOOTH)
++      {
++         for (i = 0; i < 64 && r->fd < 0; i++)
++         {
++            snprintf(node, sizeof(node), "event%u", i);
++            r->fd = linuxraw_open_motor(node, true);
++         }
++         r->own = r->fd >= 0;
++      }
++   }
++   RARCH_LOG("[LinuxRaw] Rumble for pad %u: %s.\n", pad,
++         r->fd < 0 ? "no motor" : r->own ? "the device's motor" : "its own");
++}
++
++static bool linuxraw_send_rumble(struct linuxraw_rumble *r,
++      uint16_t strong, uint16_t weak)
++{
++   struct ff_effect e;
++   struct input_event play;
++
++   memset(&e, 0, sizeof(e));
++   memset(&play, 0, sizeof(play));
++   play.type = EV_FF;
++   if (strong || weak)
++   {
++      e.type                      = FF_RUMBLE;
++      e.id                        = r->effect;
++      e.u.rumble.strong_magnitude = strong;
++      e.u.rumble.weak_magnitude   = weak;
++      if (r->own)
++      {
++         /* One motor: the weak one counts half. It does not turn below about a third of its power. */
++         unsigned level              = strong > weak / 2 ? strong : weak / 2;
++         e.u.rumble.strong_magnitude = 0x5555 + level * 2 / 3;
++         e.u.rumble.weak_magnitude   = 0;
++      }
++      if (ioctl(r->fd, EVIOCSFF, &e) < 0)
++         return false;
++      r->effect  = e.id;
++      play.value = 1;
++   }
++   else if (r->effect < 0)
++      return true;
++   play.code = r->effect;
++   return write(r->fd, &play, sizeof(play)) == (ssize_t)sizeof(play);
++}
++
++static bool linuxraw_joypad_set_rumble(unsigned pad,
++      enum retro_rumble_effect effect, uint16_t strength)
++{
++   struct linuxraw_rumble *r;
++   uint16_t strong, weak;
++
++   if (pad >= MAX_USERS || linuxraw_pads[pad].fd < 0)
++      return false;
++   r = &linuxraw_rumbles[pad];
++   if (!r->fd)
++      linuxraw_find_motor(pad, r);
++   if (r->fd < 0)
++      return false;
++   strong = effect == RETRO_RUMBLE_STRONG ? strength : r->strong;
++   weak   = effect == RETRO_RUMBLE_WEAK   ? strength : r->weak;
++   if (strong == r->strong && weak == r->weak)
++      return true; /* many cores send it every frame */
++   if (!linuxraw_send_rumble(r, strong, weak))
++      return false;
++   r->strong = strong;
++   r->weak   = weak;
++   return true;
++}
++
++/* Still: at a pad's end, and while the game waits, which can not stop its motor then. */
++static void linuxraw_stop_rumble(struct linuxraw_rumble *r, bool close_it)
++{
++   if (r->fd > 0 && (r->strong || r->weak))
++      linuxraw_send_rumble(r, 0, 0);
++   r->strong = r->weak = 0;
++   if (close_it)
++   {
++      if (r->fd > 0)
++         close(r->fd); /* the kernel takes the effect away with it */
++      r->fd = 0;
++   }
++}
++
+ static void linuxraw_poll_pad(struct linuxraw_joypad *pad)
+ {
+    struct js_event event;
+@@ -124,6 +274,14 @@
+ {
+    int i, ret;
+    struct epoll_event events[MAX_USERS + 1];
++   bool waits = (runloop_state_get_ptr()->flags & RUNLOOP_FLAG_PAUSED) != 0;
++
++#ifdef HAVE_MENU
++   if (menu_state_get_ptr()->flags & MENU_ST_FLAG_ALIVE)
++      waits = true;
++#endif
++   for (i = 0; waits && i < MAX_USERS; i++)
++      linuxraw_stop_rumble(&linuxraw_rumbles[i], false);
+ 
+ retry:
+    ret = epoll_wait(linuxraw_epoll, events, MAX_USERS + 1, 0);
+@@ -177,6 +335,7 @@
+                               linuxraw_pads[idx].ident);
+                      }
+ 
++                     linuxraw_stop_rumble(&linuxraw_rumbles[idx], true);
+                      close(linuxraw_pads[idx].fd);
+                      linuxraw_pads[idx].buttons = 0;
+                      memset(linuxraw_pads[idx].axes, 0,
+@@ -286,6 +445,7 @@
+ 
+    for (i = 0; i < MAX_USERS; i++)
+    {
++      linuxraw_stop_rumble(&linuxraw_rumbles[i], true);
+       if (linuxraw_pads[i].fd >= 0)
+          close(linuxraw_pads[i].fd);
+    }
+@@ -405,7 +565,7 @@
+    linuxraw_joypad_get_buttons,
+    linuxraw_joypad_axis,
+    linuxraw_joypad_poll,
+-   NULL, /* set_rumble */
++   linuxraw_joypad_set_rumble,
+    NULL, /* set_rumble_gain */
+    NULL, /* set_sensor_state */
+    NULL, /* get_sensor_input */
