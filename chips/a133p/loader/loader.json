@@ -84,6 +84,17 @@
         "sha256_as_published": "d70d79ff297fb38ccf2d43d3783d3e91a64f0b59aeaf6f1881a938e17e6c0cfb"
       },
       "to": "tf-a"
+    },
+    {
+      "file": "3007-sunxi-a133-dram-set-the-nsi-port-priorities.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "GetTuh",
+        "project": "GetTuh/trimui-a133-mainline-port",
+        "commit": "e8ff99cc8cc200892c0fd0ac0e53c2493fc71612",
+        "path": "patches/u-boot/0003-sunxi-a133-dram-Set-the-NSI-port-priorities.patch",
+        "sha256_as_published": "7f9f3d6371bec3bd05b2ca41912457415019df40ddbc1f7a4128e3c5768790f0"
+      }
     }
   ],
   "start_up_patches": [

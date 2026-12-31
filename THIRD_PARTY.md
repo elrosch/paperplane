@@ -41,7 +41,7 @@ The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned
 | Component | Licence | Source |
 | --- | --- | --- |
 | Linux 7.2 | GPL-2.0 WITH Linux-syscall-note | https://www.kernel.org |
-| TrimUI Smart Pro mainline port (GetTuh, leow149): the A133 kernel patches, `chips/a133p/kernel/patches/` | GPL-2.0 | https://github.com/GetTuh/trimui-a133-mainline-port |
+| TrimUI Smart Pro mainline port (GetTuh, leow149): the A133 kernel patches, `chips/a133p/kernel/patches/`, and one for U-Boot, `chips/a133p/loader/patches/` | GPL-2.0 | https://github.com/GetTuh/trimui-a133-mainline-port |
 | TetsuOS (iDentitY4): the TrimUI Brick's kernel patches and device tree, `chips/a133p/kernel/`; its controls' pins and panel init sequence from jkingston's trimui-brick-kernel | GPL-2.0; the device tree GPL-2.0-or-later OR MIT | https://github.com/iDentitY4/TetsuOS, https://github.com/jkingston/trimui-brick-kernel |
 | ROCKNIX patches, drivers, device trees and kernel configurations | GPL-2.0; device trees as marked | https://github.com/ROCKNIX/distribution |
 | Batocera patches: Allwinner audio hub driver and device-tree nodes | GPL-2.0-or-later | https://github.com/batocera-linux/batocera.linux |

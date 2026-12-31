@@ -3,13 +3,13 @@
   "format": 1,
   "patches": [
     {
-      "file": "3001-vulkan-on-the-ge8300.patch",
+      "file": "3001-vulkan-fast-forward.patch",
       "fuzz": 0,
       "origin": {
         "by": "ours"
       },
-      "what": "gfx/drivers/vulkan.c: without a shader the picture goes through the menu's paperplane-plain.slangp (a copy at the game's size, then the viewport); the stock chain, one pass, flickered on a TrimUI Brick. While fast-forwarding, no work for a picture that no swapchain image is free for. gfx/video_driver.c: every second picture while fast-forwarding on Vulkan",
-      "test": "on Mesa's lavapipe once, not in the suites: the plain picture is the stock chain's to the pixel, and fast-forward and RetroArch's menu switched on and off. Not tried on the device yet"
+      "what": "While fast-forwarding: no work for a picture that no swapchain image is free for (gfx/drivers/vulkan.c), and every second picture only on Vulkan (gfx/video_driver.c)",
+      "test": "on Mesa's lavapipe once, not in the suites: fast-forward and RetroArch's menu switched on and off, the picture after it the same"
     }
   ]
 }

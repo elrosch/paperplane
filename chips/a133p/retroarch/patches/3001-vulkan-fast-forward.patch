@@ -1,34 +1,11 @@
 Origin: ours (PaperPlane).
 Licence: GPL-3.0-or-later, as RetroArch.
-RetroArch on Vulkan on the A133P, after packages/retroarch/patches:
-without a shader the picture goes through the menu's paperplane-plain.slangp (two passes, the stock chain flickers on
-the PowerVR GE8300), and fast-forward draws every second picture and none that no swapchain image is free for.
+RetroArch on Vulkan on the A133P, after packages/retroarch/patches: fast-forward draws every second picture, and none
+that no swapchain image is free for.
 
 --- a/gfx/drivers/vulkan.c
 +++ b/gfx/drivers/vulkan.c
-@@ -3066,7 +3066,20 @@
-    info.swapchain.render_pass = vk->render_pass;
-    info.swapchain.num_indices = vk->context->num_swapchain_images;
- 
--   vk->filter_chain_default   = vulkan_filter_chain_create_default(
-+   /* PaperPlane: no shader, as a preset of two passes: a copy at the game's size, then the viewport. The stock chain
-+    * draws from the frame's linear texture straight onto the swapchain, which flickers and stalls on a PowerVR GE8300. */
-+   {
-+      char pp_plain[PATH_MAX_LENGTH];
-+      settings_t *settings = config_get_ptr();
-+      fill_pathname_join_special(pp_plain, settings->paths.directory_video_shader, "paperplane-plain.slangp",
-+            sizeof(pp_plain));
-+      if (path_is_valid(pp_plain))
-+         vk->filter_chain_default = vulkan_filter_chain_create_from_preset(&info, pp_plain,
-+               vk->video.smooth ? GLSLANG_FILTER_CHAIN_LINEAR : GLSLANG_FILTER_CHAIN_NEAREST);
-+   }
-+
-+   if (!vk->filter_chain_default)
-+      vk->filter_chain_default   = vulkan_filter_chain_create_default(
-          &info,
-          vk->video.smooth
-          ? GLSLANG_FILTER_CHAIN_LINEAR
-@@ -4622,6 +4635,22 @@
+@@ -4622,6 +4622,22 @@
     bool overlay_behind_menu                      = video_info->overlay_behind_menu;
     bool use_main_buffer                          = true;
  
