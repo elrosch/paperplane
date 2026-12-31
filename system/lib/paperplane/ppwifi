@@ -955,6 +955,14 @@ do_on() {
     rm -f "$R/dhcp_due"
     set_state starting
     wlog "on start src=$MY_SRC modules=$PPWIFI_MODULES"
+    # A chip whose firmware the image can't carry: from the device's vendor system (ppfw).
+    if [ -e "$PAPERPLANE_ROOT/etc/ppfw/device.conf" ] && ! "$LIB/ppfw"; then
+        read_first_line "$PAPERPLANE_ROOT/run/ppfw/error"
+        set_error "on: firmware ${LINE:-failed}"
+        wlog "on FAILED step=firmware why=${LINE:-failed} src=$MY_SRC"
+        do_off
+        return 1
+    fi
     chip_take
     # An unbound SDIO Wi-Fi host is bound first, and its SDIO function waited for (host_bind_on;
     # nothing without PPWIFI_SDIO_HOST).

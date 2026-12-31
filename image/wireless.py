@@ -272,7 +272,7 @@ def stage_wireless(stage: str, wireless: dict, trees: dict, tools: dict, firmwar
     /usr/sbin (0755), device.conf, the resolv.conf link, the TLS roots, the firmware and licence
     (0644). Refused: any of these paths already on the root. Returns the report."""
     links = device_firmware_link(wireless["record"])
-    for rel in wifi_owned_paths(firmware) + tuple(links):
+    for rel in wifi_owned_paths(firmware) + ((*links, PPFW_CONF) if links else ()):
         if os.path.lexists(os.path.join(stage, *rel.split("/"))):
             raise BuildError(f"/{rel} is on the root before the Wi-Fi files: only the builder writes it")
     record = wireless["record"]
@@ -299,10 +299,7 @@ def stage_wireless(stage: str, wireless: dict, trees: dict, tools: dict, firmwar
         os.chmod(target, 0o644)
         report["firmware"]["/" + rel] = {"sha256": item["sha256"], "bytes": item["bytes"], "name": item["name"],
                                          "from": item["source"], "why": item["why"], "mode": "0644"}
-    for rel, to in links.items():
-        target = os.path.join(stage, *rel.split("/"))
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        os.symlink(to, target)
+    stage_device_firmware(stage, record)
     report["device_firmware"] = {"links": {"/" + rel: to for rel, to in links.items()},
                                  "files": record["device_firmware"]["files"],
                                  "why": "in no image: the running system takes them from the device"} if links else None
@@ -344,8 +341,13 @@ BUS_KEYS = {"usb": {"chip", "bus", "usb_id", "usb_path", "host", "driver", "blue
             "sdio": {"chip", "bus", "sdio_id", "host", "host_alias", "bluetooth", "interface", "wpa_driver", "modules",
                      "module_parameters", "firmware_files", "device_firmware"}}
 # Firmware with no licence that allows passing it on (the A133P's XR829), so no image holds it: the wireless section's
-# device_firmware names the folder of /lib/firmware its drivers read and its files. The image has only a link there,
-# /lib/firmware/<folder> -> DEVICE_FIRMWARE_RUN/<folder>, and the running system fills the target from the device itself.
+# device_firmware names the folder of /lib/firmware its drivers read, its files and where the vendor's system on the
+# device has them. The image has only a link there, /lib/firmware/<folder> -> DEVICE_FIRMWARE_RUN/<folder>, and
+# system/lib/paperplane/ppfw fills the target from the device itself, as PPFW_CONF says.
+PPFW_CONF = "etc/ppfw/device.conf"
+DEVICE_FIRMWARE_KEYS = {"folder", "files", "max_bytes", "disk", "partition", "offset_bytes", "from"}
+# Optional, all three or none: the vendor's own update file, which a person can put on the card instead.
+DEVICE_FIRMWARE_UPDATE_KEYS = {"update_file", "update_file_part", "update_file_url"}
 DEVICE_FIRMWARE_RUN = "/run/ppfw"
 FIRMWARE_FOLDER = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
 FIRMWARE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
@@ -357,6 +359,29 @@ def device_firmware_link(record: dict) -> dict:
     if not item:
         return {}
     return {f"{FIRMWARE_ROOT[1:]}{item['folder']}": f"{DEVICE_FIRMWARE_RUN}/{item['folder']}"}
+
+
+def device_firmware_conf(item: dict) -> str:
+    """/etc/ppfw/device.conf, which ppfw sources, from a wireless record's checked device_firmware."""
+    return ("# From the device's data, wireless.device_firmware. ppfw sources it.\n"
+            f"PPFW_DIR='{item['folder']}'\nPPFW_FILES='{' '.join(item['files'])}'\nPPFW_MAX={item['max_bytes']}\n"
+            f"PPFW_DISK='{item['disk']}'\nPPFW_PART='{item['partition']}'\nPPFW_OFFSET={item['offset_bytes']}\n"
+            f"PPFW_FROM='{item['from']}'\n"
+            + (f"PPFW_IMAGE='{item['update_file']}'\nPPFW_IMAGE_PART='{item['update_file_part']}'\n"
+               f"PPFW_URL='{item['update_file_url']}'\n" if "update_file" in item else ""))
+
+
+def stage_device_firmware(stage: str, record: dict) -> None:
+    """The link in /lib/firmware and ppfw's settings; nothing for a device without device_firmware."""
+    for rel, to in device_firmware_link(record).items():
+        target = os.path.join(stage, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        os.symlink(to, target)
+        conf = os.path.join(stage, PPFW_CONF)
+        os.makedirs(os.path.dirname(conf), exist_ok=True)
+        with open(conf, "w") as fh:
+            fh.write(device_firmware_conf(record["device_firmware"]))
+        os.chmod(conf, 0o644)
 
 
 def firmware_manifest(pins: dict) -> str:
@@ -421,11 +446,19 @@ def load_record(device_dir: str, pins: dict, firmware_manifest: str, required: b
         bad(f"firmware_files must list names from {firmware_manifest}, once each")
     if "device_firmware" in record:
         item = record["device_firmware"]
-        if not isinstance(item, dict) or set(item) != {"folder", "files"} or \
+        if not isinstance(item, dict) or set(item) not in (DEVICE_FIRMWARE_KEYS, DEVICE_FIRMWARE_KEYS | DEVICE_FIRMWARE_UPDATE_KEYS) or \
                 not FIRMWARE_FOLDER.fullmatch(str(item["folder"])) or not isinstance(item["files"], list) or \
                 not item["files"] or not all(isinstance(f, str) and FIRMWARE_NAME.fullmatch(f) for f in item["files"]) \
-                or len(set(item["files"])) != len(item["files"]):
-            bad("device_firmware: {folder (of /lib/firmware), files (its file names, once each)}")
+                or len(set(item["files"])) != len(item["files"]) \
+                or not all(isinstance(item[k], int) and item[k] > 0 for k in ("max_bytes", "offset_bytes")) \
+                or not re.fullmatch(r"mmcblk[0-9]", str(item["disk"])) \
+                or not FIRMWARE_NAME.fullmatch(str(item["partition"])) \
+                or not re.fullmatch(r"(/[A-Za-z0-9_-]+)+", str(item["from"])) \
+                or not all(FIRMWARE_NAME.fullmatch(str(item[k])) for k in ("update_file", "update_file_part") if k in item) \
+                or not re.fullmatch(r"https://[A-Za-z0-9./_-]+", str(item.get("update_file_url", "https://x"))):
+            bad("device_firmware: {folder (of /lib/firmware), files (its file names, once each), max_bytes (of a file), "
+                "disk (mmcblkN), partition (its GPT name), offset_bytes (its start), from (the files' folder on it), "
+                "and all or none of update_file, update_file_part (names), update_file_url}")
         if any(f.split("/")[0] == item["folder"] for f in files):
             bad(f"device_firmware: firmware_files has files of {item['folder']}/ too: an image holds none of them")
     return {"record": record, "where": where, "sha256": devicedata.canonical_sha256(record),

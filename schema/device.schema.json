@@ -272,11 +272,19 @@
         "firmware_files": {"type": "array", "uniqueItems": true,
                            "items": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]{0,127}$"}},
         "device_firmware": {
-          "type": "object", "additionalProperties": false, "required": ["folder", "files"],
-          "description": "Firmware no image may hold, because it has no licence that allows passing it on: the image links /lib/firmware/<folder> to /run/ppfw/<folder>, which the running system fills from the device.",
+          "type": "object", "additionalProperties": false, "required": ["folder", "files", "max_bytes", "disk", "partition", "offset_bytes", "from"],
+          "description": "Firmware no image may hold, because it has no licence that allows passing it on: the image links /lib/firmware/<folder> to /run/ppfw/<folder>, which ppfw fills from the vendor's system on the device.",
           "properties": {"folder": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"},
                          "files": {"type": "array", "minItems": 1, "uniqueItems": true,
-                                   "items": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"}}}},
+                                   "items": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"}},
+                         "max_bytes": {"type": "integer", "minimum": 1},
+                         "disk": {"type": "string", "pattern": "^mmcblk[0-9]$"},
+                         "partition": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
+                         "offset_bytes": {"type": "integer", "minimum": 1},
+                         "from": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$"},
+                         "update_file": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
+                         "update_file_part": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
+                         "update_file_url": {"type": "string", "pattern": "^https://[A-Za-z0-9./_-]+$"}}},
         "bluetooth": {
           "anyOf": [
             {"const": false},

@@ -20,8 +20,9 @@ builder's own, but the inputs are taken as given, not checked against pins or lo
   --root        a folder merged over the root: a frontend (frontend/<name>/), its libraries, the network tools
   --modules     a folder with lib/modules/<release>/ (make modules_install), with modules.dep
   --frontend    start this frontend of --root instead of the text menu, which stays in the image as its fallback
-  --firmware    a folder merged into /lib/firmware. With xr829/ and the modules, Wi-Fi is on, and Bluetooth when
-                --root has its programs. The XR829's files have no licence to pass them on: an image with them is for the owner of the handheld they came from
+  --firmware    a folder merged into /lib/firmware. Without xr829/ in it, the handheld takes the radio's files from its
+                own vendor system (system/lib/paperplane/ppfw). They have no licence to pass them on: an image with them
+                is for the owner of the handheld they came from
 """
 import argparse
 import hashlib
@@ -164,8 +165,10 @@ def build(args):
     loaded = devicedata.load(ROOT, DEVICE_NAME)
     data, facts = loaded["data"], dict(loaded["facts"])
     wifi_chip, bt_chip, screen = data["wireless"], data["wireless"]["bluetooth"], data["display"]
-    wifi = bool(args.firmware and args.modules and os.path.isdir(os.path.join(args.firmware, "xr829")))
-    bt = wifi and os.path.isfile(os.path.join(args.firmware, "xr829/fw_xr829_bt.bin")) and bool(args.root) and all(
+    folder = wifi_chip["device_firmware"]["folder"]
+    given = bool(args.firmware) and os.path.isdir(os.path.join(args.firmware, folder))
+    wifi = bool(args.modules)
+    bt = wifi and bool(args.root) and all(
         os.path.isfile(os.path.join(args.root, p)) for p in bluetooth.BT_PROGRAMS
         + (bluetooth.BT_AGENT_PATH, "usr/sbin/" + bt_chip["attach"]))
     facts.update(PP_CAP_WIFI="1" if wifi else "0", PP_CAP_BLUETOOTH="1" if bt else "0")  # without them the menu hides both
@@ -240,6 +243,8 @@ def build(args):
             os.makedirs(os.path.join(stage, "etc/modprobe.d"), exist_ok=True)
             with open(os.path.join(stage, "etc/modprobe.d/paperplane.conf"), "w") as fh:
                 fh.write(MODPROBE_CONF)
+        if wifi and not given:
+            wireless.stage_device_firmware(stage, wifi_chip)
         if wifi:
             os.makedirs(os.path.join(stage, "etc/ppwifi"), exist_ok=True)
             with open(os.path.join(stage, "etc/ppwifi/device.conf"), "w") as fh:
