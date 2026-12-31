@@ -1,0 +1,64 @@
+Origin: ours (PaperPlane).
+The buttons are where PUAE has them: fire on B, the second one on A, the mouse's left button on L2 and its right one
+on R2.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -117,13 +117,13 @@ static struct retro_core_option_v2_definition optionDefinitions[] = {
+ 		NULL, "input", { { "auto", "Auto" }, { "mouse", "Mouse" }, { "joystick", "Joystick" }, { NULL, NULL } }, "auto" },
+ 	{ "arq_m68k_pads", "Controller Type", NULL,
+ 		"Auto: the CD32 has its own pads and the other machines joysticks. Some hard-disk games use a CD32 pad's buttons too. "
+-		"A is its red button, B blue, X yellow, Y green, L and R the shoulders and Start is play; with joysticks, those past A and B press keys.",
++		"B is its red button, A blue, X yellow, Y green, L and R the shoulders and Start is play; with joysticks, those past B and A press keys.",
+ 		NULL, "input", { { "auto", "Auto" }, { "joystick", "Joysticks" }, { "cd32", "CD32 Pads" }, { NULL, NULL } }, "auto" },
+ 	{ "arq_m68k_left_stick_dpad", "Left Stick as D-Pad", NULL,
+ 		"The left stick presses the D-pad too. Off: the game ignores the left stick.",
+ 		NULL, "input", SWITCH_VALUES, "enabled" },
+ 	{ "arq_m68k_mouse_stick", "Mouse on the Right Stick", NULL,
+-		"The right stick moves the mouse. R2 is its left button and L2 its right one, with this on or off.",
++		"The right stick moves the mouse. L2 is its left button and R2 its right one, with this on or off.",
+ 		NULL, "input", SWITCH_VALUES, "enabled" },
+ 	{ "arq_m68k_mouse_speed", "Mouse Speed", NULL,
+ 		"How far the mouse goes for a move of yours, or of the right stick.",
+@@ -249,7 +249,7 @@ static const struct {
+ } stick[] = {
+ 	{ RETRO_DEVICE_ID_JOYPAD_UP, AMI_UP, "Up" }, { RETRO_DEVICE_ID_JOYPAD_DOWN, AMI_DOWN, "Down" },
+ 	{ RETRO_DEVICE_ID_JOYPAD_LEFT, AMI_LEFT, "Left" }, { RETRO_DEVICE_ID_JOYPAD_RIGHT, AMI_RIGHT, "Right" },
+-	{ RETRO_DEVICE_ID_JOYPAD_A, AMI_FIRE, "Fire" }, { RETRO_DEVICE_ID_JOYPAD_B, AMI_SECOND, "Fire 2" },
++	{ RETRO_DEVICE_ID_JOYPAD_B, AMI_FIRE, "Fire" }, { RETRO_DEVICE_ID_JOYPAD_A, AMI_SECOND, "Fire 2" },
+ };
+ enum { STICK = sizeof(stick) / sizeof(*stick) };
+ // A CD32 pad's
+@@ -299,8 +299,8 @@ static void giveDescriptors(void) {
+ 			}
+ 		}
+ 	}
+-	d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_R2, "Left Mouse Button" };
+-	d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L2, "Right Mouse Button" };
++	d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L2, "Left Mouse Button" };
++	d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_R2, "Right Mouse Button" };
+ 	if (stickMouse) {
+ 		d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X, "Mouse X" };
+ 		d[n++] = (struct retro_input_descriptor) { 0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y, "Mouse Y" };
+@@ -389,8 +389,8 @@ static void readInput(void) {
+ 			press(buttonKeys[i]);
+ 		}
+ 	}
+-	bool const left = pads[0][RETRO_DEVICE_ID_JOYPAD_R2] || input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT);
+-	bool const right = pads[0][RETRO_DEVICE_ID_JOYPAD_L2] || input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT);
++	bool const left = pads[0][RETRO_DEVICE_ID_JOYPAD_L2] || input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT);
++	bool const right = pads[0][RETRO_DEVICE_ID_JOYPAD_R2] || input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT);
+ 	bool const middle = input_state_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_MIDDLE);
+ 	ami.input.lines[0] |= (uint8_t) ((left ? AMI_FIRE : 0) | (right ? AMI_SECOND : 0) | (middle ? AMI_THIRD : 0));
+ 	bool const byStick = stickMouse && !oskTakesPad();
+--- a/libretro/sharp.c
++++ b/libretro/sharp.c
+@@ -132,7 +132,7 @@ static void run(const struct Held* held) {
+ 	struct X68Input* const in = &x68.input;
+ 	static const struct { uint8_t id, line; } lines[] = {
+ 		{ RETRO_DEVICE_ID_JOYPAD_UP, 1 }, { RETRO_DEVICE_ID_JOYPAD_DOWN, 2 }, { RETRO_DEVICE_ID_JOYPAD_LEFT, 4 },
+-		{ RETRO_DEVICE_ID_JOYPAD_RIGHT, 8 }, { RETRO_DEVICE_ID_JOYPAD_A, 0x20 }, { RETRO_DEVICE_ID_JOYPAD_B, 0x40 },
++		{ RETRO_DEVICE_ID_JOYPAD_RIGHT, 8 }, { RETRO_DEVICE_ID_JOYPAD_B, 0x20 }, { RETRO_DEVICE_ID_JOYPAD_A, 0x40 },
+ 	};
+ 	memset(in, 0, sizeof(*in));
+ 	for (unsigned n = 0; n < sizeof(codes); n++) {

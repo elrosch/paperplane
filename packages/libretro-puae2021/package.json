@@ -1,0 +1,90 @@
+{
+  "comment": "PUAE 2021 (Amiga), a libretro core of the menu, built per chip. SOURCE_DATE_EPOCH is the same for every core.",
+  "format": 1,
+  "name": "libretro-puae2021",
+  "version": "7a985e9314a9",
+  "licence": "GPL-2.0 (COPYING), with files in it that are not: see note; 7-Zip public domain, zlib, libchdr BSD-3-Clause, zstd BSD-3-Clause, libretro-common MIT",
+  "sources": [
+    {
+      "name": "puae2021",
+      "repo": "https://github.com/libretro/libretro-uae",
+      "commit": "7a985e9314a97a27b300c87f5b609ccca14a8785",
+      "file": "puae2021-7a985e9314a97a27b300c87f5b609ccca14a8785.tar.gz",
+      "url": "https://codeload.github.com/libretro/libretro-uae/tar.gz/7a985e9314a97a27b300c87f5b609ccca14a8785",
+      "sha256": "cf45b942e658cb67d3a4603eece5ad0d7f0929f336fd5ca1c69d0a85a60218cd",
+      "licence": "GPL-2.0 (COPYING), with files in it that are not: see note; 7-Zip public domain, zlib, libchdr BSD-3-Clause, zstd BSD-3-Clause, libretro-common MIT"
+    },
+    {
+      "name": "aros_licence",
+      "repo": "https://github.com/aros-development-team/AROS",
+      "commit": "e01e7dd1118702ce622fccb967b21dc60590e9d2",
+      "file": "aros-license.txt",
+      "url": "https://raw.githubusercontent.com/aros-development-team/AROS/e01e7dd1118702ce622fccb967b21dc60590e9d2/LICENSE",
+      "sha256": "825705f4b1240cf5b88f44ac745dc9d9ebaa71ac087e53bbd69a1c3064ceb9c8",
+      "licence": "AROS Public License 1.1, for the notices, not built"
+    }
+  ],
+  "note": "The core holds files that no licence in this tree covers. retrodep/WHDLoad_files.zip.c is an archive the core unpacks for .lha games: WHDLoad 20.1 (copyright Bert Jahn; commercial use only with the author's written permission), AmigaOS commands, libraries and monitor files (copyright Commodore-Amiga and Amiga International; among them SetPatch, JoyMouse, MEmacs, MultiView, Copy, List, asl.library and diskfont.library) and tools and libraries of others (XPK, XFD, ReqTools, PowerPacker, Joy2Key2 and more). sources/src/aros.rom.c is the AROS Kickstart replacement (AROS Public License 1.1; the source of this build is not in the tree). retrodep/driveclick_wav.c has drive sounds of unstated origin, and sources/src/archivers/lha is LHa for UNIX, with no terms in the tree. The build is treated as non-commercial.",
+  "patches": [
+    {
+      "file": "0001-a-refused-state-is-reported.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro-core.c: loading a state that is not whole reports a failure and leaves the machine as it was"
+    },
+    {
+      "file": "0002-write-redirect-leaves-the-disk-alone-for-root.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "sources/src/disk.c: with write redirect, only the save folder's disks are opened for writing, and the others keep their permissions"
+    },
+    {
+      "file": "0003-select-does-not-fast-forward.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro-mapper.c: holding the button of the on-screen keyboard or the status bar no longer fast-forwards"
+    },
+    {
+      "file": "0004-the-model-by-the-games-folder.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro-core.c: a game with no model in its name starts as the one its folder names (amiga1200, amiga600, amigacdtv)"
+    }
+  ],
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/libretro-puae2021/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh",
+      "packages/libretro-puae2021/patches"
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      },
+      "a133p": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "puae2021_libretro.so"
+    ]
+  }
+}

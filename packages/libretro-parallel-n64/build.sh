@@ -4,7 +4,8 @@
 . /in/packages/libretro/core.sh
 mesa parallel_n64
 unpack parallel_n64 'parallel_n64-*.tar.gz'; cd /build/parallel_n64
-# GLES 2 (gln64, glide64, rice, GLideN64), arm64 dynarec; ParaLLEl RDP and RSP (Vulkan) off.
+# GLES 2 (gln64, glide64, rice), arm64 dynarec; ParaLLEl RDP and RSP (Vulkan) off. The makefile leaves GLideN64 out
+# of GLES 2 builds, though the core's options still name it.
 # Angrylion stays in (the unix block sets HAVE_THR_AL=1): with HAVE_THR_AL=0 the link fails,
 # since rsp-hle calls angrylion_streaming_dlist and rs_set_fog_block unconditionally.
 # Angrylion has no licence file in this tree.

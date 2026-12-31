@@ -1,0 +1,85 @@
+{
+  "comment": "arqNDS (Nintendo DS), a libretro core of the menu, built per chip. SOURCE_DATE_EPOCH is the same for every core.",
+  "format": 1,
+  "name": "libretro-arqnds",
+  "version": "1.5",
+  "licence": "GPL-2.0-or-later (LICENSE), here GPL-3.0-or-later with DSperate's save list and ds-shared.h",
+  "sources": [
+    {
+      "name": "arqnds",
+      "repo": "https://github.com/Arqulation/arqNDS",
+      "commit": "798760bf7a04bb5d6a12122b7d915d69ba4ca009",
+      "file": "arqnds-798760bf7a04bb5d6a12122b7d915d69ba4ca009.tar.gz",
+      "url": "https://codeload.github.com/Arqulation/arqNDS/tar.gz/798760bf7a04bb5d6a12122b7d915d69ba4ca009",
+      "sha256": "95077c3196f6f2dff8d7f2b4dac840580d4ff1cb6848955c4245f1b2da48a9db",
+      "licence": "GPL-2.0-or-later (LICENSE); Lua MIT (deps/lua/LICENSE)"
+    },
+    {
+      "name": "arqnds_arqulators",
+      "repo": "https://github.com/Arqulation/Arqulators",
+      "commit": "3d4cfa98940781f5ad2bf8cc41efce813819af0b",
+      "file": "arqnds_arqulators-3d4cfa98940781f5ad2bf8cc41efce813819af0b.tar.gz",
+      "url": "https://codeload.github.com/Arqulation/Arqulators/tar.gz/3d4cfa98940781f5ad2bf8cc41efce813819af0b",
+      "sha256": "17804d35ccd35f57eb69405f26b5971f446f062db3a039da1632e2a0650b052d",
+      "licence": "GPL-2.0-or-later (LICENSE); linked in: libretro-common (MIT), LZMA SDK (public domain), zlib",
+      "submodule_of": "arqnds",
+      "path": "arqulators"
+    },
+    {
+      "name": "dsperate_core",
+      "repo": "https://github.com/beebono/DSperate",
+      "commit": "6e87946d10732cd6d56b6399bdf4d53029086b42",
+      "file": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+      "url": "https://codeload.github.com/beebono/DSperate/tar.gz/6e87946d10732cd6d56b6399bdf4d53029086b42",
+      "sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+      "licence": "GPL-3.0-or-later; only src/core/cart/save_list.inc is used, which is melonDS's list (GPL-3.0-or-later)"
+    }
+  ],
+  "patches": [
+    {
+      "file": "0001-screen-layouts-and-a-stylus-pointer.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro/libretro.c: DSperate's four screen layouts, buttons and stylus pointer in front of the core's own, and defaults to go with them"
+    },
+    {
+      "file": "0002-saves-shared-with-dsperate.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro/libretro.c, src/cart.c: the save file is <game>.srm, sized by DSperate's save list, never made shorter and replaced only by a whole one"
+    }
+  ],
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/libretro-arqnds/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh",
+      "packages/libretro/ds-shared.h",
+      "packages/libretro-arqnds/patches"
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      },
+      "a133p": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "arq_nds_libretro.so"
+    ]
+  }
+}

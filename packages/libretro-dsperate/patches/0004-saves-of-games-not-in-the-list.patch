@@ -1,0 +1,40 @@
+Origin: ours (PaperPlane).
+A game not in DSperate's save list has no save chip until its first access. The memory the frontend was given must stay
+where it is then, and a save file whose size is no chip's must not be refused.
+
+--- a/src/libretro.cpp
++++ b/src/libretro.cpp
+@@ -124,20 +124,28 @@
+ // names has its chip sized at load; one it doesn't is sized from an existing
+ // .srm, read here because the frontend reads the size before it writes the
+ // file in. An unlisted game with no save yet is detected on its first save
+-// access, after the frontend asked - that one case saves nothing.
++// access, after the frontend asked: it gets the save when the game ends.
+ void load_unlisted_save() {
+   if (!nds->cart || nds->cart->save_type_listed()) return;
++  // The frontend keeps the address it was given, so the chip must not move when it is detected or grows.
++  nds->cart->sram().reserve(DSS_CHIP_MOST);
+   const std::string save_dir = dir(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY);
+   if (save_dir.empty()) return;
+   std::string base = rom_path.substr(rom_path.find_last_of('/') + 1);
+   base = base.substr(0, base.find_last_of('.'));
+   FILE* f = std::fopen((save_dir + "/" + base + ".srm").c_str(), "rb");
+   if (!f) return;
+-  std::vector<ds::u8> data;
+-  ds::u8 buf[65536];
+-  for (size_t got; (got = std::fread(buf, 1, sizeof buf, f)) > 0;) data.insert(data.end(), buf, buf + got);
++  // Only the size counts here, a compressed file's (RZIP) from its header. A size no chip has is not refused: the game
++  // would find a blank chip, and its next save would replace the file.
++  ds::u8 head[20] = {};
++  const size_t got = std::fread(head, 1, sizeof head, f);
++  std::fseek(f, 0, SEEK_END);
++  ds::u64 size = ds::u64(std::ftell(f));
+   std::fclose(f);
+-  nds->cart->load_save(data.data(), data.size());
++  if (got == sizeof head && !std::memcmp(head, "#RZIPv", 6)) std::memcpy(&size, head + 12, sizeof size);
++  if (!size) return;
++  const std::vector<ds::u8> blank(dss_chip(size), 0xFF);
++  nds->cart->load_save(blank.data(), blank.size());
+ }
+ 
+ bool boot() {

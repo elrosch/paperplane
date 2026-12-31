@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "of": "manifest/r36plus-image-inputs.json",
+ "comment": "The expected outputs of manifest/r36plus-image-inputs.json's builds (tools/locks.py): checked by the image builder and tools/pkg.py check. Changed by a new build (tools/locks.py split), reviewed as a diff.",
+ "locked": {
+  "kernel": {
+   "pins": {
+    "g7/r36plus-g7.dtb": "b20336b0cfba811b29027f591ebfddbcfed95a54fe4025428aab99eda1627839"
+   }
+  }
+ }
+}

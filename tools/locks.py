@@ -52,6 +52,7 @@ SPEC = {
     "manifest/r36s-image-inputs.json": [("kernel", "pins")],
     "manifest/r36s-universal-image-inputs.json": [("kernel", "pins")],
     "manifest/r36h-promax-image-inputs.json": [("kernel", "pins")],
+    "manifest/r36plus-image-inputs.json": [("kernel", "pins")],
     "manifest/trimui-brick-image-inputs.json": [("kernel", "pins")],
     "manifest/rg-sp-image-inputs.json": [("kernel", "pins")],
     "manifest/rg34xx-image-inputs.json": [("kernel", "pins")],

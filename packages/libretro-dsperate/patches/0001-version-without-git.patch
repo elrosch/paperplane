@@ -1,0 +1,15 @@
+Origin: ours (PaperPlane).
+The core's version comes from the build: the sources are archives, with no git history to ask.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -13,8 +13,7 @@
+   message(FATAL_ERROR "DSPERATE_BUILD=${DSPERATE_BUILD} has no src/core/libdsperate_core.a (run build.sh)")
+ endif()
+ 
+-execute_process(COMMAND git -C "${CMAKE_SOURCE_DIR}/DSperate" describe --tags --always
+-                OUTPUT_VARIABLE DSPERATE_DESCRIBE OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
++set(DSPERATE_DESCRIBE "" CACHE STRING "The version the core reports")
+ 
+ add_library(dsperate_libretro SHARED src/libretro.cpp)
+ set_target_properties(dsperate_libretro PROPERTIES PREFIX "" INTERPROCEDURAL_OPTIMIZATION ON)

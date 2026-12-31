@@ -13,8 +13,9 @@ so a copy there would go stale after the first system update.
 
 The frontend folder is covered by the PaperPlane menu's `THIRD_PARTY.md`; the notices file covers RetroArch, the
 cores and PPSSPP, which PaperPlane's package recipes pin. The Snes9x, PicoDrive, FinalBurn
-Neo and ParaLLEl N64 cores and the Art Book Next theme are for non-commercial use only. FinalBurn Neo's licence also
-forbids asking for donations for a project that uses it.
+Neo, ParaLLEl N64 and PUAE 2021 cores and the Art Book Next theme are for non-commercial use only. FinalBurn Neo's
+licence also forbids asking for donations for a project that uses it. PUAE 2021 holds WHDLoad and AmigaOS files that
+are not under its licence: `packages/libretro-puae2021/package.json` lists them.
 
 ## Boot loader
 
@@ -47,6 +48,7 @@ The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned
 | Batocera patches: Allwinner audio hub driver and device-tree nodes | GPL-2.0-or-later | https://github.com/batocera-linux/batocera.linux |
 | ROCKNIX single-ADC joypad driver (H700 stick models) | GPL-2.0-or-later | https://github.com/ROCKNIX/rocknix-joypad |
 | Linux 4.4 BSP joypad driver (RK3326) | GPL-2.0-or-later | https://github.com/lcdyk0517/arkos.bsp.4.4 |
+| R36 Plus panel description from arkos4clone's 4.4 device tree, `chips/rk3326/kernel/dts/rk3326-pp-r36plus-panel.dtsi` | MIT | https://github.com/lcdyk0517/arkos4clone |
 | Panel initialisation tables from ROCKNIX, with changed waits, `devices/*/firmware/panels/` | GPL-2.0 | https://github.com/ROCKNIX/distribution |
 
 ## Firmware

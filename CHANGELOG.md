@@ -3,6 +3,39 @@
 What's new in each PaperPlane release, newest first, for the system and its menu together. Each section is also
 that release's notes on GitHub. A release's tag is `vMAJOR.MINOR.PATCH`, in this repository and the menu's.
 
+## 0.3.0 (2026-12-31)
+
+Update from Settings > General > Update, or write the image to a new card.
+
+### New
+- New systems: Amiga and Nintendo DS. The Amiga needs your own Kickstart files in `Bios/amiga`. Controls and files: https://paperplane.gg/docs/amiga-and-nintendo-ds.html
+- Choose the emulator for Game Boy Advance, Super Nintendo, Nintendo 64, PSP, Amiga and Nintendo DS, with Mupen64Plus-Next for Nintendo 64. Settings > General > Emulators.
+- Search: press X on the systems page or in a game list to find games in every system as you type.
+- PICO-8: install your own copy to play in the real PICO-8, with Splore. Settings > Apps > Install PICO-8.
+- Game picture: show box art, 3D box, screenshot, title screen, logo or a mix in the preview. Settings > Appearance.
+- Box art, videos and game details from ES-DE, and pictures and videos other systems keep in `images`, `videos` or `Imgs`, are shown as they are.
+- SD card 2: ext4 cards work too.
+
+### Better
+- Low volume levels are quieter. Level 1 was too loud, most of all on Anbernic devices.
+- Game Boy Advance games now run in mGBA. To go back, choose gpSP in Settings > General > Emulators.
+- Settings: power and time options have their own pages, and some names are clearer.
+- Scraper: ROM hacks get their own name, and it can download 3D boxes, title screens and logos.
+
+### Fixed
+- Anbernic devices: pressing Reset during sleep could leave the device dead until its battery was disconnected.
+- SD card 2 was sometimes not read at start-up.
+- Scraper: some popular games, such as Super Mario World, always failed.
+
+### Devices
+- In testing: R36 Plus.
+
+### Updating
+- Anbernic devices: after updating, turn the device off or restart it once from the menu, with the battery at 10 % or more or the charger connected. The Reset fix is installed at that moment.
+- In-game saves are kept. Save states move into a folder for each emulator, and open only in the emulator that made them. 0.2.0 does not find them there if you go back.
+- If you use a low volume, you may need to turn it up a little.
+- From 0.1.0: game folders get new names once, for example `Roms/GBA` becomes `Roms/gba`. Read the 0.2.0 notes first if you use Syncthing or a second card.
+
 ## 0.2.0 (2026-12-27)
 
 This is a beta. Update from Settings > General > Update, or write the image to a new card.

@@ -1,0 +1,233 @@
+Origin: ours (PaperPlane).
+Four layouts, the swap button and a pointer on either stick from ds-shared.h, the same as DSperate's, in front of
+arqNDS's own layouts. The defaults that go with them: the first of them, a 4:3 picture, the left stick not as the D-pad,
+and frame skip on Auto as DSperate has it.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -13,6 +13,7 @@
+ #include "script.h"
+ #include "online.h"
+ #include "nds.h"
++#include "ds-shared.h"
+ #include "png.h"
+ #include "dsi.h"
+ #include "files.h"
+@@ -134,7 +135,7 @@
+ 		"Leaves frames undrawn to keep up: Auto when the sound is about to run short, or this many after each "
+ 		"frame drawn. The game itself runs exactly the same, so netplay and replays are unaffected.",
+ 		NULL, "system_performance", { { "Off", NULL }, { "Auto", NULL }, { "1", NULL }, { "2", NULL }, { "3", NULL }, { NULL, NULL } },
+-		"Off" },
++		"Auto" },
+ 	{ "arq_nds_renderer", "Renderer", NULL,
+ 		"Software draws the 3D on the CPU at the console's resolution. Vulkan and OpenGL draw it on the GPU at the "
+ 		"Resolution below, with the 2D at the console's; Auto picks whichever the frontend draws with. A GPU that "
+@@ -167,17 +168,19 @@
+ 		"and a third for 4x in a 3D-heavy game).",
+ 		NULL, "video", { { "off", "Off" }, { "2x", "2x Scale2x" }, { "4x", "4x Scale2x" }, { "xbr-2x", "2x xBR" }, { "xbr-4x", "4x xBR" }, { NULL, NULL } }, "off" },
+ 	{ "arq_nds_layout", "Screen Layout", NULL,
+-		"Where the two screens go. Single-screen layouts show the other screen while L2 swaps them. The inset "
++		"Where the two screens go. In the first four, holding L2 goes to the next one, and either stick moves "
++		"the cursor. The others are arqNDS's own. Single-screen layouts show the other screen while L2 swaps them. The inset "
+ 		"layouts show one screen large with the other in a corner over it (Inset Screen Size, Opacity and "
+ 		"Corner), and L2 swaps them. Hybrid shows one screen at twice the size with both beside it at the "
+ 		"console's, and L2 swaps which is large. If the frontend stretches the picture to fill the display, "
+ 		"set Picture Shape to the display's shape (4:3, 1:1) so the screens keep theirs.",
+ 		NULL, "video",
+-		{ { "top-bottom", "Top over Bottom" }, { "bottom-top", "Bottom over Top" }, { "left-right", "Side by Side, Top on the Left" },
++		{ { "large-small", "Large and Small" }, { "stacked", "Stacked" }, { "side-by-side", "Side by Side" }, { "single", "One Screen" },
++			{ "top-bottom", "Top over Bottom" }, { "bottom-top", "Bottom over Top" }, { "left-right", "Side by Side, Top on the Left" },
+ 			{ "right-left", "Side by Side, Top on the Right" }, { "top", "Top Only" }, { "bottom", "Bottom Only" },
+ 			{ "top-inset", "Top, Bottom Inset" }, { "bottom-inset", "Bottom, Top Inset" },
+ 			{ "top-hybrid", "Hybrid, Top Large" }, { "bottom-hybrid", "Hybrid, Bottom Large" }, { NULL, NULL } },
+-		"top-bottom" },
++		"large-small" },
+ 	{ "arq_nds_screen_sizes", "Screen Sizes", NULL,
+ 		"For the layouts with one screen over the other or side by side: Even shows both at the same size, or "
+ 		"one screen is shown larger (Large Screen Size) with the other beside it at the console's. L2 swaps the "
+@@ -215,7 +218,7 @@
+ 		"Black space around the screens to give the picture this shape, so a frontend that fills the display "
+ 		"with it doesn't stretch them: 4:3 for most handhelds, 1:1 for square displays. Free leaves the picture "
+ 		"the shape of the layout.",
+-		NULL, "video", { { "free", "Free" }, { "4:3", NULL }, { "16:9", NULL }, { "3:2", NULL }, { "1:1", NULL }, { NULL, NULL } }, "free" },
++		NULL, "video", { { "free", "Free" }, { "4:3", NULL }, { "16:9", NULL }, { "3:2", NULL }, { "1:1", NULL }, { NULL, NULL } }, "4:3" },
+ 	{ "arq_nds_background", "Background Image", NULL,
+ 		"A picture behind the screens, filling the space around them (Screen Gap, Picture Shape and the larger "
+ 		"layouts leave some): background.png in the arqNDS folder of the frontend's system folder, or "
+@@ -253,7 +256,7 @@
+ 	{ "arq_nds_left_stick_dpad", "Left Stick as D-Pad", NULL,
+ 		"The left stick presses the D-pad too, unless it turns the Paddle in the GBA slot. Off: the game ignores "
+ 		"the left stick, except for the Paddle.",
+-		NULL, "input", { { "enabled", "On" }, { "disabled", "Off" }, { NULL, NULL } }, "enabled" },
++		NULL, "input", { { "enabled", "On" }, { "disabled", "Off" }, { NULL, NULL } }, "disabled" },
+ 	{ "arq_nds_mic", "Microphone", NULL,
+ 		"What the console's microphone hears. Holding L3 blows into it, for games that ask for a breath. Host "
+ 		"Microphone also passes on the frontend's microphone, for games that listen for words or sounds.",
+@@ -969,8 +972,39 @@
+ // the bottom one); not shown otherwise.
+ static struct Place copyAt;
+ static bool copyIsTop;
++
++// The layouts of ds-shared.h, in place of the ones below while the option has one of them.
++static struct dss screens;
++static bool shared;
++static char layoutSeen[32];
++
++static bool readShared(void) {
++	const char* const value = optionValue(environ_cb, "arq_nds_layout");
++	// Only a change of the option itself counts: L2 changes the layout too.
++	if (value && strcmp(value, layoutSeen)) {
++		snprintf(layoutSeen, sizeof(layoutSeen), "%s", value);
++		int const chosen = dss_named(dss_layout_names, DSS_LAYOUTS, value, -1);
++		shared = chosen >= 0;
++		screens.layout = shared ? chosen : 0;
++	}
++	screens.shape = dss_named(dss_shape_names, DSS_SHAPES, optionValue(environ_cb, "arq_nds_shape"), DSS_4_3);
++	return shared;
++}
+ 
++static void tellLayout(void) {
++	struct retro_variable v = { "arq_nds_layout", dss_layout_names[screens.layout] };
++	if (environ_cb(RETRO_ENVIRONMENT_SET_VARIABLE, &v)) {
++		snprintf(layoutSeen, sizeof(layoutSeen), "%s", v.value);
++		optionsForget();
++	}
++}
++
+ static void readLayout(void) {
++	if (readShared()) {
++		layout = L_TOP_BOTTOM;
++		sizes = gap = rotation = shapeW = shapeH = 0;
++		return;
++	}
+ 	static const struct OptionChoice layouts[] = {
+ 		{ "top-bottom", L_TOP_BOTTOM }, { "bottom-top", L_BOTTOM_TOP }, { "left-right", L_LEFT_RIGHT },
+ 		{ "right-left", L_RIGHT_LEFT }, { "top", L_TOP }, { "bottom", L_BOTTOM }, { "top-inset", L_TOP_INSET },
+@@ -1073,6 +1107,13 @@
+ 
+ // Where each screen goes, for the layout, the gap and whether L2 has swapped them.
+ static void arrange(void) {
++	if (shared) {
++		outW = (unsigned) dss_picture(&screens)->w;
++		outH = (unsigned) dss_picture(&screens)->h;
++		topAt = bottomAt = (struct Place) { 0, 0, true, 1 };
++		copyAt.shown = false;
++		return;
++	}
+ 	struct Place* first = swapped ? &bottomAt : &topAt;
+ 	struct Place* second = swapped ? &topAt : &bottomAt;
+ 	*first = (struct Place) { 0, 0, true, 1 };
+@@ -1405,8 +1446,41 @@
+ 	}
+ 	int const step = (int) ((long) (size - DEAD) * MOST / (32767 - DEAD));
+ 	return value < 0 ? -step : step;
++}
++
++static bool heldAnywhere(unsigned id) {
++	return !(touchTaken & (1u << id)) && heldRaw(id);
+ }
+ 
++// The shared layouts' buttons and pointer. The Guitar Grip has L2 and R2, so the pointer is pressed with R3.
++static void touchShared(bool* touching, int* x, int* y) {
++	struct dss_pad pad = { .swap = !guitar && heldAnywhere(RETRO_DEVICE_ID_JOYPAD_L2),
++		.touch = heldAnywhere(guitar ? RETRO_DEVICE_ID_JOYPAD_R3 : RETRO_DEVICE_ID_JOYPAD_R2) };
++	for (unsigned i = 0; i < 2; ++i) {
++		if (i == RETRO_DEVICE_INDEX_ANALOG_LEFT && (paddle || stickDpad)) {
++			continue;
++		}
++		pad.x[i] = input_state_cb(0, RETRO_DEVICE_ANALOG, i, RETRO_DEVICE_ID_ANALOG_X);
++		pad.y[i] = input_state_cb(0, RETRO_DEVICE_ANALOG, i, RETRO_DEVICE_ID_ANALOG_Y);
++	}
++	int const before = screens.layout;
++	*touching = dss_input(&screens, &pad, x, y);
++	if (screens.layout != before) {
++		tellLayout();
++	}
++	if (!*touching && input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED)) {
++		*touching = dss_point(&screens, input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X),
++		                      input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y), x, y);
++	}
++	for (int b = 0; b < TOUCH_BUTTONS && !*touching; ++b) {
++		if (touchButtons[b].on && heldRaw(touchButtons[b].id)) {
++			*touching = true;
++			*x = touchButtons[b].x;
++			*y = touchButtons[b].y;
++		}
++	}
++}
++
+ static void touch(bool* touching, int* x, int* y) {
+ 	*touching = false;
+ 	// The first player whose pointer is on the bottom screen.
+@@ -1991,8 +2065,9 @@
+ 		}
+ 		return;
+ 	}
+-	if (!pairPresent(out, outW, outH) && !softwareShow(out, outW, outH)) {
+-		video_cb(out, outW, outH, outW * sizeof(uint32_t));
++	const uint32_t* const picture = shared ? screens.out : out;
++	if (!pairPresent(picture, outW, outH) && !softwareShow(picture, outW, outH)) {
++		video_cb(picture, outW, outH, outW * sizeof(uint32_t));
+ 	}
+ }
+ 
+@@ -2137,6 +2212,10 @@
+ }
+ 
+ static void compose(void) {
++	if (shared) {
++		dss_compose(&screens, lidClosed ? closedScreen : nds->screenTop, lidClosed ? closedScreen : nds->screenBottom);
++		return;
++	}
+ 	// The space around the screens is laid out when the layout changes; the screens cover the rest each
+ 	// frame.
+ #ifdef ARQ_NDS_GPU
+@@ -2440,7 +2519,7 @@
+ 		struct retro_input_descriptor const each[EACH] = {
+ 			D(UP, "Up"), D(DOWN, "Down"), D(LEFT, "Left"), D(RIGHT, "Right"), D(A, "A"), D(B, "B"), D(X, "X"), D(Y, "Y"),
+ 			D(L, guitar ? "Guitar Grip Red" : "L"), D(R, guitar ? "Guitar Grip Yellow" : "R"), D(START, "Start"), D(SELECT, "Select"),
+-			D(L2, guitar ? "Guitar Grip Green" : "Swap Screens"), D(R2, guitar ? "Guitar Grip Blue" : "Touch at the Cursor"),
++			D(L2, guitar ? "Guitar Grip Green" : "Swap Screens (hold: Screen Layout)"), D(R2, guitar ? "Guitar Grip Blue" : "Touch at the Cursor"),
+ 			D(R3, "Touch at the Cursor"), D(L3, "Blow into the Microphone"),
+ 			{ port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X, "Cursor X" },
+ 			{ port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y, "Cursor Y" },
+@@ -2670,6 +2749,8 @@
+ 	saveSeen = saveWritten = ndsSaveWrites(nds);
+ 	gbaSaveWritten = slot2SaveWrites(nds);
+ 	saveQuiet = 0;
++	dss_init(&screens);
++	layoutSeen[0] = 0;
+ 	readLayout();
+ 	readImages();
+ 	swapped = false;
+@@ -3068,11 +3149,16 @@
+ 	debugger();
+ 	luaScript();
+ 	movieEnded();
+-	bool const swap = !guitar && held(RETRO_DEVICE_ID_JOYPAD_L2);
++	bool const swap = !shared && !guitar && held(RETRO_DEVICE_ID_JOYPAD_L2);
+ 	if (swap && !swapHeld) {
+ 		swapped = !swapped;
+ 	}
+ 	swapHeld = swap;
++	bool touching = false;
++	int tx = 0, ty = 0;
++	if (shared) {
++		touchShared(&touching, &tx, &ty);
++	}
+ 	arrange();
+ 	if (shownW() != oldW || shownH() != oldH || geometryAgain) {
+ 		geometryAgain = false;
+@@ -3141,9 +3227,9 @@
+ 		lidClosed = lidCombo;
+ 	}
+ 	lidComboHeld = lidCombo;
+-	bool touching;
+-	int tx = 0, ty = 0;
+-	touch(&touching, &tx, &ty);
++	if (!shared) {
++		touch(&touching, &tx, &ty);
++	}
+ 	ndsSetKeys(nds, keys, ext);
+ 	const char* const sun = optionValue(environ_cb, "arq_nds_sunlight");
+ 	ndsSetSunlight(nds, sun ? atoi(sun) : 0);

@@ -1,0 +1,41 @@
+Origin: ours (PaperPlane).
+A game that isn't on the core's list starts as the model of its folder, by the names knulli's folders have: amiga1200
+and amiga600. The core knows a CDTV disc by itself.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -23,6 +23,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <strings.h>
+ #include <unistd.h>
+ #include <time.h>
+ #include <sys/stat.h>
+@@ -754,12 +755,26 @@
+ 	}
+ }
+ 
++// Whether the game is in a folder of this name, at any depth
++static bool inFolder(const char* path, const char* name) {
++	size_t const length = strlen(name);
++	while ((path = strchr(path, '/'))) {
++		if (!strncasecmp(++path, name, length) && path[length] == '/') {
++			return true;
++		}
++	}
++	return false;
++}
++
+ static void chooseModel(const struct retro_game_info* game) {
+ 	bool const floppy = game && game->path && !arqHasExtension(game->path, "lha") && !cdsIs(game->path);
+ 	needs = (struct Machine) { .model = AMI_A500 };
+ 	if (floppy) {
+ 		lookUp(game);
+ 	}
++	if (game && game->path && !cdsIs(game->path) && !needs.crc) {
++		needs.model = inFolder(game->path, "amiga1200") ? AMI_A1200 : inFolder(game->path, "amiga600") ? AMI_A600 : needs.model;
++	}
+ 	ami.model = automatic("arq_m68k_model") ? (enum AmiModel) needs.model : AMI_A500;
+ 	for (int i = 0; i < AMI_MODELS; i++) {
+ 		if (amiModels[i].ready && optionIs(environ_cb, "arq_m68k_model", amiModels[i].key)) {

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * PaperPlane, RK3326 mainline: where the R36 Plus's 4.4 tree (rk3326-pp-r36plus-panel.dtsi names it) differs from the
+ * R36S's on the same board: the backlight's PWM period and default. Its rails, I/O domains, buttons, sticks, card
+ * slots and headphone detect are the R36S's.
+ */
+
+&backlight {
+	pwms = <&pwm1 0 40000 0>;
+	default-brightness-level = <80>;
+};

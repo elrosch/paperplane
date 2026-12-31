@@ -1,0 +1,146 @@
+Origin: ours (PaperPlane).
+Upstream gives the frontend both screens stacked and takes the stylus from a touchscreen only. The layouts, the swap
+button and the sticks' pointer are ds-shared.h's, the same as arqNDS's. The options dsperate_layout and dsperate_shape.
+
+--- a/src/libretro.cpp
++++ b/src/libretro.cpp
+@@ -10,6 +10,7 @@
+ // its workers each get a core, as in DSperate's own frontend; the frontend
+ // thread's affinity is given back at unload. Threads run at normal priority.
+ #include "libretro.h"
++#include "ds-shared.h"
+ 
+ #include "core/nds.h"
+ #include "core/host_cores.h"
+@@ -36,7 +37,6 @@
+ 
+ namespace {
+ 
+-constexpr unsigned W = ds::SCREEN_W, H = ds::SCREEN_H;   // one screen; the frame is two stacked
+ constexpr double FPS = 59.8261;                          // 33.513982 MHz / (6 * 355 * 263)
+ 
+ retro_environment_t        env_cb;
+@@ -49,7 +49,8 @@
+ std::unique_ptr<ds::NDS> nds;
+ std::string rom_path;
+ bool jit_on = true;
+-uint32_t frame[W * H * 2];
++dss screens;
++std::string layout_seen;   // dsperate_layout as last read
+ ds::s16 audio[4096 * 2];
+ size_t state_size;   // fixed for the session: libretro states are a fixed size
+ 
+@@ -217,6 +218,8 @@
+   gba_decl = "GBA game in slot 2 (restart); none";
+   for (const GbaChoice& c : gba_choices) gba_decl += "|" + c.stem;
+   const retro_variable vars[] = {
++    {"dsperate_layout", "Screen layout; large-small|stacked|side-by-side|single"},
++    {"dsperate_shape", "Picture shape, the display's; 4:3|3:2|1:1"},
+     {"dsperate_jit", "JIT recompiler (restart); enabled|disabled"},
+     {"dsperate_timing", "CPU timing (restart); classic|fast|exact|turbo"},
+     {"dsperate_threads", "Thread layout (restart); layout|free"},
+@@ -279,7 +282,38 @@
+   if (m == "rumble pak" && have_rumble) {
+     nds->slot2 = std::make_unique<ds::slot2::RumblePak>();
+     log(RETRO_LOG_INFO, "dsperate: slot 2: Rumble Pak\n");
++  }
++}
++
++retro_game_geometry geometry() {
++  const dss_layout* l = dss_picture(&screens);
++  return {unsigned(l->w), unsigned(l->h), DSS_MAX_W, DSS_MAX_H, float(l->w) / float(l->h)};
++}
++
++// The layout is taken only when the option itself changed: the button changes it too.
++void read_screens() {
++  const std::string layout = opt("dsperate_layout");
++  if (layout != layout_seen) screens.layout = dss_named(dss_layout_names, DSS_LAYOUTS, layout.c_str(), DSS_LARGE_SMALL);
++  layout_seen = layout;
++  screens.shape = dss_named(dss_shape_names, DSS_SHAPES, opt("dsperate_shape").c_str(), DSS_4_3);
++}
++
++// The stylus: the sticks' pointer, or a frontend's own. The Guitar Grip has L2 and R2, so the pointer is pressed with R3.
++void read_stylus(ds::input::Frame& in) {
++  const bool grip = nds->slot2 && nds->slot2->kind() == ds::slot2::Kind::GuitarGrip;
++  dss_pad pad{};
++  pad.swap = !grip && input_state_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L2);
++  pad.touch = input_state_cb(0, RETRO_DEVICE_JOYPAD, 0, grip ? RETRO_DEVICE_ID_JOYPAD_R3 : RETRO_DEVICE_ID_JOYPAD_R2);
++  for (unsigned i = 0; i < 2; ++i) {
++    pad.x[i] = input_state_cb(0, RETRO_DEVICE_ANALOG, i, RETRO_DEVICE_ID_ANALOG_X);
++    pad.y[i] = input_state_cb(0, RETRO_DEVICE_ANALOG, i, RETRO_DEVICE_ID_ANALOG_Y);
+   }
++  int x = 0, y = 0;
++  in.down = dss_input(&screens, &pad, &x, &y);
++  if (!in.down && input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED))
++    in.down = dss_point(&screens, input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X),
++                        input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y), &x, &y);
++  if (in.down) { in.x = ds::u8(x); in.y = ds::u8(y); }
+ }
+ 
+ void flush_gba_save() {
+@@ -353,9 +387,7 @@
+ 
+ RETRO_API void retro_get_system_av_info(retro_system_av_info* info) {
+   std::memset(info, 0, sizeof *info);
+-  info->geometry.base_width = info->geometry.max_width = W;
+-  info->geometry.base_height = info->geometry.max_height = H * 2;
+-  info->geometry.aspect_ratio = float(W) / float(H * 2);
++  info->geometry = geometry();
+   info->timing.fps = FPS;
+   info->timing.sample_rate = nds ? nds->spu.output_rate_hz() : 32728.5;
+ }
+@@ -398,16 +430,19 @@
+   }
+   in.buttons = static_cast<ds::u16>(pressed);
+ 
+-  // The pointer spans the whole frame, the two screens stacked: the bottom
+-  // (touch) screen is y 0..0x7fff of -0x7fff..0x7fff.
+-  const bool down = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED);
+-  const int px = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X);
+-  const int py = input_state_cb(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y);
+-  if (down && py >= 0) {
+-    in.down = true;
+-    in.x = static_cast<ds::u8>((px + 0x7fff) * int(W) / 0xffff);
+-    in.y = static_cast<ds::u8>(py * int(H) / 0x8000);
++  bool updated = false;
++  const dss_layout* const was = dss_picture(&screens);
++  if (env_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated) read_screens();
++  const int layout = screens.layout;
++  read_stylus(in);
++  if (screens.layout != layout) {
++    const retro_variable v{"dsperate_layout", dss_layout_names[screens.layout]};
++    if (env_cb(RETRO_ENVIRONMENT_SET_VARIABLE, const_cast<retro_variable*>(&v))) layout_seen = v.value;
+   }
++  if (dss_picture(&screens) != was) {
++    retro_game_geometry g = geometry();
++    env_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &g);
++  }
+ 
+   if (!mic && mic_if.open_mic && nds->io.mic_used()) {
+     retro_microphone_params_t p{MIC_RATE};
+@@ -456,11 +491,11 @@
+   }
+ 
+   if (fs_mode == Skip::Period && nds->gpu.will_skip_frame()) {
+-    video_cb(nullptr, W, H * 2, W * 4);   // nothing new drawn: show the last frame again
++    const dss_layout* l = dss_picture(&screens);
++    video_cb(nullptr, l->w, l->h, l->w * 4);   // nothing new drawn: show the last frame again
+   } else {
+-    std::memcpy(frame, nds->gpu.framebuffer(0), W * H * 4);
+-    std::memcpy(frame + W * H, nds->gpu.framebuffer(1), W * H * 4);
+-    video_cb(frame, W, H * 2, W * 4);
++    const dss_layout* l = dss_picture(&screens);
++    video_cb(dss_compose(&screens, nds->gpu.framebuffer(0), nds->gpu.framebuffer(1)), l->w, l->h, l->w * 4);
+   }
+   for (size_t n; (n = nds->spu.take(audio, 4096)) != 0;) audio_batch_cb(audio, n);
+ }
+@@ -546,6 +581,9 @@
+   scan_gba();
+   declare_options();
+   read_options();
++  dss_init(&screens);
++  layout_seen.clear();
++  read_screens();
+   apply_timing();
+   { const std::string f = opt("dsperate_frameskip");
+     fs_mode = f == "disabled" ? Skip::Off : f == "slotplus" ? Skip::Period : Skip::Frame; }

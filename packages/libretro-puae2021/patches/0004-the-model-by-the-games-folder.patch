@@ -1,0 +1,45 @@
+Origin: ours (PaperPlane).
+A game whose name has no model starts as the model of its folder, by the names knulli's folders have: amiga1200, amiga600
+and amigacdtv.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -6337,6 +6337,18 @@
+       strlcpy(uae_kickstart, emu_config_string("kickstart", model_int), sizeof(uae_kickstart));
+       strlcpy(uae_kickstart_ext, emu_config_string("kickstart_ext", model_int), sizeof(uae_kickstart_ext));
+    }
++}
++
++/* 1 when the game is in a folder of this name, at any depth. info_path: full_path is a zip's unpacked file by then. */
++static bool in_folder(const char *name)
++{
++   size_t len = strlen(name);
++
++   for (const char *s = info_path; (s = strchr(s, '/')); )
++      if (!strncasecmp(++s, name, len) && s[len] == '/')
++         return true;
++
++   return false;
+ }
+ 
+ static bool retro_create_config(void)
+@@ -6576,6 +6588,10 @@
+                if (!strstr(uae_preset, "A500"))
+                   retro_config_preset("A500");
+             }
++            else if (in_folder("amiga1200"))
++               retro_config_preset(strstr(opt_model_hd, "A1200") ? opt_model_hd : "A1200");
++            else if (in_folder("amiga600"))
++               retro_config_preset("A600");
+             else
+             {
+                /* No model specified */
+@@ -7071,6 +7087,8 @@
+                log_cb(RETRO_LOG_INFO, "Found \"CDTV\" in: \"%s\".\n", full_path);
+                retro_config_preset("CDTV");
+             }
++            else if (in_folder("amigacdtv") || in_folder("cdtv"))
++               retro_config_preset("CDTV");
+             else
+             {
+                /* Default CD model */

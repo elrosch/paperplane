@@ -47,19 +47,20 @@ From the SoC's timer start at power-on (boot ROM included) to the menu's first f
 | --- | --- | --- |
 | A10 Mini V4 | Rockchip RK3326 | Supported |
 | R36S V30 | Rockchip RK3326 | Supported |
-| R36S universal | Rockchip RK3326 | In testing |
-| R36H Pro Max | Rockchip RK3326 | In testing |
+| R36S universal | Rockchip RK3326 | Supported |
+| R36H Pro Max | Rockchip RK3326 | Supported |
+| R36 Plus | Rockchip RK3326 | In testing |
 | Anbernic RG SP | Allwinner H700 | Supported |
 | Anbernic RG34XX | Allwinner H700 | Supported |
 | Anbernic RG40XXH | Allwinner H700 | Supported |
 | Anbernic RG28XX | Allwinner H700 | Supported |
 | Anbernic RG34XXSP | Allwinner H700 | Supported |
-| Anbernic RG35XX Pro | Allwinner H700 | In testing |
-| Anbernic RG40XXV | Allwinner H700 | In testing |
-| Anbernic RG35XXSP | Allwinner H700 | In testing |
-| Anbernic RG35XX Plus | Allwinner H700 | In testing |
-| Anbernic RG35XXH | Allwinner H700 | In testing |
-| Anbernic RG CubeXX | Allwinner H700 | In testing |
+| Anbernic RG35XX Pro | Allwinner H700 | Supported |
+| Anbernic RG40XXV | Allwinner H700 | Supported |
+| Anbernic RG35XXSP | Allwinner H700 | Supported |
+| Anbernic RG35XX Plus | Allwinner H700 | Supported |
+| Anbernic RG35XXH | Allwinner H700 | Supported |
+| Anbernic RG CubeXX | Allwinner H700 | Supported |
 | Miyoo Flip | Rockchip RK3566 | Planned |
 
 R36S universal is for genuine R36S boards with Panel 4 (V12 Panel 4, V21, V22, R36XX, D3, R36H V20 and V21). Panel 0
@@ -172,5 +173,5 @@ the Linux kernel patches and device trees (each as its header states), the U-Boo
 `ppbootctl`, which shares its record code with U-Boot (GPL-2.0-only, `LICENSES/GPL-2.0-only.txt`). Patches and build
 configurations for other projects follow those projects' licences. Third-party components and their licences are listed
 in `THIRD_PARTY.md`; every upstream file is pinned by URL and SHA-256 (`python3 -I tools/fetch.py list`). The Snes9x,
-PicoDrive, FinalBurn Neo and ParaLLEl N64 cores and the Art Book Next theme are for non-commercial use only; the menu's
-`PP_NONCOMMERCIAL=0` builds images without them.
+PicoDrive, FinalBurn Neo, ParaLLEl N64 and PUAE 2021 cores and the Art Book Next theme are for non-commercial use only;
+the menu's `PP_NONCOMMERCIAL=0` builds images without them.

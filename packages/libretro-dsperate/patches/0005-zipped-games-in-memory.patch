@@ -1,0 +1,14 @@
+Origin: ours (PaperPlane).
+DSperate unpacks a zipped game into a folder .dsperate beside it and leaves it there. It has a mode of its own that
+unpacks into memory, and into that folder only when memory is short.
+
+--- a/src/libretro.cpp
++++ b/src/libretro.cpp
+@@ -163,6 +163,7 @@
+     return false;
+   }
+   nds->reset();
++  nds->rom_unzip_in_memory = true;   // not into a folder of unzipped games beside the zips
+   if (!nds->load_rom(rom_path)) {
+     log(RETRO_LOG_ERROR, "dsperate: %s: %s\n", rom_path.c_str(), nds->rom_error.c_str());
+     return false;

@@ -1,0 +1,33 @@
+Origin: ours (PaperPlane).
+A refused state was reported as loaded, and one that isn't the core's left the lock held, so the next save hung.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -2170,7 +2170,7 @@ bool retro_serialize(void *data, size_t size)
+ 
+ bool retro_unserialize(const void *data, size_t size)
+ {
+-   if (initializing)
++   if (initializing || size < retro_serialize_size())
+       return false;
+ 
+    retro_savestate_complete = false;
+@@ -2198,7 +2198,7 @@ bool retro_unserialize(const void *data, size_t size)
+       glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
+    }
+ 
+-   return true;
++   return !!retro_savestate_result;
+ }
+ 
+ //Needed to be able to detach controllers for Lylat Wars multiplayer
+--- a/mupen64plus-core/src/main/savestates.c
++++ b/mupen64plus-core/src/main/savestates.c
+@@ -270,6 +270,7 @@ int savestates_load_m64p(struct device* dev, const void *data)
+     if(strncmp((char *)curr, savestate_magic, 8)!=0)
+     {
+         main_message(M64MSG_STATUS, OSD_BOTTOM_LEFT, "Savestate is not a valid Mupen64plus savestate.");
++        pthread_mutex_unlock(&savestates_lock);
+         return 0;
+     }
+ #endif

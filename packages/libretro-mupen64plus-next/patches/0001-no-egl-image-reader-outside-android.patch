@@ -1,0 +1,16 @@
+Origin: ours (PaperPlane).
+Any EGL with EGL_KHR_image_base was taken for Android's: the texture for picture copies then got no storage, and copies
+of the picture to the console's RAM failed.
+
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp
+@@ -221,6 +221,9 @@ void GLInfo::init() {
+ 	eglImage = eglImage &&
+ 	        ( (isGLES2 && GraphicBufferWrapper::isSupportAvailable()) || (isGLESX && GraphicBufferWrapper::isPublicSupportAvailable()) ) &&
+ 		    (renderer != Renderer::PowerVR) && (renderer != Renderer::Tegra) && (renderer != Renderer::Angle);
++#else
++	// createColorBufferReader() has an EGL image reader for Android only.
++	eglImage = false;
+ #endif
+ 
+ 	if (renderer == Renderer::Intel) {

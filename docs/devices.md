@@ -15,6 +15,7 @@ the device's state:
 | R36S | `r36s` | RK3326 | 640 x 480 | Supported |
 | R36S universal | `r36s-universal` | RK3326 | 640 x 480 | In testing |
 | R36H Pro Max | `r36h-promax` | RK3326 | 1024 x 768 | In testing |
+| R36 Plus | `r36plus` | RK3326 | 720 x 720 | In testing |
 | Anbernic RG SP | `rg-sp` | H700 | 720 x 480 | Supported |
 | Anbernic RG34XX | `rg34xx` | H700 | 720 x 480 | Supported |
 | Anbernic RG40XXH | `rg40xxh` | H700 | 640 x 480 | Supported |
@@ -31,6 +32,8 @@ the device's state:
 R36S universal is for genuine R36S boards with Panel 4 (V12 Panel 4, V21, V22, R36XX, D3, R36H V20 and V21). Panel 0
 boards and clones are not supported; on a clone (a different power map) its image can damage the device.
 
+R36 Plus, also sold as R36S Plus, is an R36S board with a square 720 x 720 panel.
+
 Support for the Miyoo Flip (Rockchip RK3566) is planned; it has no device folder yet.
 
 `tests/unit/test_device_data.py` checks every device's data and its default against the pins.
@@ -39,7 +42,7 @@ Support for the Miyoo Flip (Rockchip RK3566) is planned; it has no device folder
 
 | Feature | RK3326 | H700 |
 | --- | --- | --- |
-| Wi-Fi | RTL8188FU or RTL8188EUS | RTL8821CS |
+| Wi-Fi | RTL8188FU, RTL8188EUS or RTL8188EU | RTL8821CS |
 | Bluetooth controllers and audio | No | Yes |
 | HDMI output with sound | No | Yes |
 | Ports (PortMaster) | Yes | Yes |

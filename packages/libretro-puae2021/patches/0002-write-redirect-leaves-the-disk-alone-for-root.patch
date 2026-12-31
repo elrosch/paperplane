@@ -1,0 +1,55 @@
+Origin: ours (PaperPlane).
+Write redirect relied on read-only permissions, which don't stop root: the game's own disk was written too. It also left
+the user's files marked read-only.
+
+--- a/sources/src/disk.c
++++ b/sources/src/disk.c
+@@ -57,6 +57,7 @@ int disk_debug_track = -1;
+ #ifdef __LIBRETRO__
+ #include "libretro-core.h"
+ extern bool opt_floppy_write_redirect;
++extern char retro_save_directory[];
+ #undef write_log
+ #define write_log
+ #endif
+@@ -756,6 +757,17 @@ static void update_drive_gui (int num, bool force)
+ 
+ static void drive_fill_bigbuf (drive * drv,int);
+ 
++#ifdef __LIBRETRO__
++/* With write redirect only the disks in the save folder are written to. The others' permissions don't keep root out. */
++static bool redirect_keeps(const TCHAR *path)
++{
++	size_t len = _tcslen(retro_save_directory);
++
++	return opt_floppy_write_redirect
++		&& (_tcsncmp(path, retro_save_directory, len) || path[len] != FSDB_DIR_SEPARATOR || _tcschr(path + len + 1, FSDB_DIR_SEPARATOR));
++}
++#endif
++
+ int DISK_validate_filename (struct uae_prefs *p, const TCHAR *fname_in, int num, TCHAR *outfname, int leave_open, bool *wrprot, uae_u32 *crc32, struct zfile **zf)
+ {
+ 	TCHAR outname[MAX_DPATH];
+@@ -780,7 +792,11 @@ int DISK_validate_filename (struct uae_prefs *p, const TCHAR *fname_in, int num,
+ 		_tcscpy(outfname, outname);
+ 
+ 	if (leave_open || !zf) {
++#ifdef __LIBRETRO__
++		struct zfile *f = redirect_keeps (outname) ? NULL : zfile_fopen (outname, _T("r+b"), ZFD_NORMAL | ZFD_DISKHISTORY);
++#else
+ 		struct zfile *f = zfile_fopen (outname, _T("r+b"), ZFD_NORMAL | ZFD_DISKHISTORY);
++#endif
+ 		if (!f) {
+ 			if (wrprot)
+ 				*wrprot = 1;
+@@ -2650,8 +2666,8 @@ int disk_setwriteprotect (struct uae_prefs *p, int num, const TCHAR *fname_in, b
+ 	diskfile_readonly (name2, false);
+ 	if (string_starts_with(outfname, retro_temp_directory))
+ 		diskfile_readonly (outfname, false);
+-	else
+-		diskfile_readonly (outfname, (opt_floppy_write_redirect) ? true : p->floppy_read_only);
++	else if (!opt_floppy_write_redirect)
++		diskfile_readonly (outfname, p->floppy_read_only);
+ #endif
+ 
+ 	return 1;
