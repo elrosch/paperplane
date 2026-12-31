@@ -226,11 +226,15 @@ class Radio(unittest.TestCase):
                                   '$PPFW_OFFSET|$PPFW_FROM"', "sh", os.path.join(stage, wireless.PPFW_CONF)],
                                  capture_output=True, text=True, check=True).stdout
         self.assertEqual(out, f"xr829|{' '.join(item['files'])}|1048576|mmcblk2|rootfs|{101376 * 512}|/lib/firmware\n")
+        without = {k: v for k, v in item.items() if k not in wireless.DEVICE_FIRMWARE_UPDATE_KEYS}
+        self.assertNotIn("PPFW_IMAGE", wireless.device_firmware_conf(without))
+        self.changed(lambda w: w.update(device_firmware=without))
 
     def test_device_firmware_refusals(self):
         good = self.record["record"]["device_firmware"]
         for change in ({"folder": "../x"}, {"files": []}, {"files": ["a/b"]}, {"files": ["a", "a"]}, {"max_bytes": 0},
-                       {"disk": "sda"}, {"partition": "a b"}, {"offset_bytes": "1"}, {"from": "/a/../b"}, {"more": 1}):
+                       {"disk": "sda"}, {"partition": "a b"}, {"offset_bytes": "1"}, {"from": "/a/../b"}, {"more": 1},
+                       {"update_file": "a/b"}, {"update_file_url": "http://x"}):
             item = {**good, **change}
             with self.subTest(item=item), self.assertRaisesRegex(common.BuildError, "device_firmware"):
                 self.changed(lambda w: w.update(device_firmware=item))

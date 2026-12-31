@@ -281,7 +281,10 @@
                          "disk": {"type": "string", "pattern": "^mmcblk[0-9]$"},
                          "partition": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
                          "offset_bytes": {"type": "integer", "minimum": 1},
-                         "from": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$"}}},
+                         "from": {"type": "string", "pattern": "^(/[A-Za-z0-9_-]+)+$"},
+                         "update_file": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
+                         "update_file_part": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$"},
+                         "update_file_url": {"type": "string", "pattern": "^https://[A-Za-z0-9./_-]+$"}}},
         "bluetooth": {
           "anyOf": [
             {"const": false},

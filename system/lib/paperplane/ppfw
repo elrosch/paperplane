@@ -14,10 +14,13 @@
 #   PPFW_OFFSET   where that partition starts, in bytes: used when the kernel finds no partition of that name (the
 #                 vendor's own kernel is told to accept a table that others may refuse)
 #   PPFW_FROM     the folder of the files on that partition
+#   PPFW_IMAGE, PPFW_IMAGE_PART, PPFW_URL   optional: the vendor's update file, the name of the system partition's part
+#                 in it, and where people get it
 #
 # Taken from the first of: run/ppfw (this boot has them), GAMES (PaperPlane/firmware/DIR: an earlier boot saved them, or
-# a person put them there), the internal storage. That last one is set read-only, mounted read-only without a journal
-# replay, and unmounted again: nothing is ever written to it. What it gave is saved on GAMES, so it is read once.
+# a person put them there), the internal storage, the vendor's update file on GAMES. The internal storage is set
+# read-only, mounted read-only without a journal replay, and unmounted again: nothing is ever written to it. What the
+# last two gave is saved on GAMES, so they are read once. With none of them PaperPlane/firmware/README.txt says what to do.
 # Each step is one line in run/paperplane/firmware.log.
 
 LIB=${PAPERPLANE_LIB:-/lib/paperplane}
@@ -82,8 +85,101 @@ find_part() {
     done
 }
 
+# loop_at FILE OFFSET: a read-only loop device in LOOP.
+loop_at() {
+    $MODPROBE loop 2>/dev/null
+    LOOP=$($LOSETUP -f 2>/dev/null)
+    [ -n "$LOOP" ] && $LOSETUP -r -o "$2" "$LOOP" "$1" 2>/dev/null && return 0
+    LOOP=
+    return 1
+}
+
 unloop() {
     [ -z "$LOOP" ] || $LOSETUP -d "$LOOP" 2>/dev/null
+    LOOP=
+}
+
+# take_from DEVICE: the files from the vendor's system on DEVICE, which is only read. False with WHY.
+take_from() {
+    mkdir -p "$R/vendor"
+    $MOUNT -t ext4 -o ro,noload,nosuid,nodev,noexec "$1" "$R/vendor" 2>/dev/null || { WHY=mount; unloop; return 1; }
+    WHY=
+    if ! all_in "$R/vendor$PPFW_FROM"; then WHY=no_files
+    elif ! copy_to "$RUN" "$R/vendor$PPFW_FROM"; then WHY=copy; fi
+    $UMOUNT "$R/vendor"
+    unloop
+    [ -z "$WHY" ]
+}
+
+from_vendor_system() {
+    if find_part; then
+        $SETRO "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null
+        take_from "$PAPERPLANE_ROOT/dev/$PART"
+        return
+    fi
+    PART=$PPFW_DISK
+    [ -e "$SYS/class/block/$PART" ] || { WHY=no_internal_storage; return 1; }
+    $SETRO "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null
+    loop_at "$PAPERPLANE_ROOT/dev/$PART" "$PPFW_OFFSET" || { WHY=no_vendor_system; return 1; }
+    take_from "$LOOP"
+}
+
+# u32 FILE OFFSET: N, the little-endian number there.
+u32() {
+    N=$(od -An -tu4 -j "$2" -N 4 "$1" 2>/dev/null | tr -d ' ')
+    is_uint "$N"
+}
+
+# image_part FILE: AT, where PPFW_IMAGE_PART starts in the vendor's update file. Allwinner's IMAGEWTY format: the number
+# of parts at 0x3c, then one 1 KiB entry for each from 0x400, with its name at 0x24 and its start at 0x134.
+image_part() {
+    local i n e
+    [ "$(head -c 8 "$1" 2>/dev/null)" = IMAGEWTY ] && u32 "$1" 60 || return 1
+    n=$N
+    [ "$n" -le 64 ] || return 1
+    i=0
+    while [ "$i" -lt "$n" ]; do
+        e=$(( 1024 + i * 1024 ))
+        AT=$(dd if="$1" bs=4 skip=$(( (e + 36) / 4 )) count=64 2>/dev/null | tr '\000' '\n' | head -n 1)
+        if [ "${AT##*/}" = "$PPFW_IMAGE_PART" ]; then
+            u32 "$1" $(( e + 308 )) && [ "$N" -gt 0 ] || return 1
+            AT=$N
+            return 0
+        fi
+        i=$(( i + 1 ))
+    done
+    return 1
+}
+
+# The vendor's update file, as a person downloaded it, on GAMES: at its top or in PaperPlane/firmware. WHY stays the
+# internal storage's without one.
+from_image() {
+    local f
+    is_mounted /mnt/games && [ -n "${PPFW_IMAGE:-}" ] || return 1
+    for f in "$GAMES_MNT/$PPFW_IMAGE" "${SAVED%/*}/$PPFW_IMAGE"; do
+        [ -f "$f" ] || continue
+        PART=image
+        image_part "$f" && loop_at "$f" "$AT" || { WHY=bad_image; return 1; }
+        take_from "$LOOP"
+        return
+    done
+    return 1
+}
+
+# The folder for the files, with a note that says how to get them. The menu names the note.
+ask_for_files() {
+    is_mounted /mnt/games && mkdir -p "$SAVED" 2>/dev/null || return 0
+    {
+        printf '%s\n' "Wi-Fi and Bluetooth need firmware files that PaperPlane isn't allowed to include." \
+            "It normally copies them from the system this device came with, but could not ($WHY)." "" \
+            "Do one of these on a computer, then turn Wi-Fi on again:" ""
+        [ -z "${PPFW_IMAGE:-}" ] || printf '%s\n' "1. Download the device's official firmware${PPFW_URL:+ from $PPFW_URL}," \
+            "   unpack the zip and copy $PPFW_IMAGE into this folder." \
+            "   You can delete it again once Wi-Fi works." "" "2. Or copy these files"
+        [ -n "${PPFW_IMAGE:-}" ] || printf '%s\n' "Copy these files"
+        printf '%s\n' "   from the folder $PPFW_FROM of the device's original system" "   into PaperPlane/firmware/$PPFW_DIR:" ""
+        for f in $PPFW_FILES; do printf '   %s\n' "$f"; done
+    } | sed 's/$/\r/' >"${SAVED%/*}/README.txt"
 }
 
 [ -r "$CONF" ] || exit 0
@@ -118,29 +214,15 @@ if is_mounted /mnt/games && all_in "$SAVED"; then
 fi
 
 LOOP=
-if find_part; then
-    DEV=$PAPERPLANE_ROOT/dev/$PART
-    $SETRO "$DEV" 2>/dev/null
-else
-    PART=$PPFW_DISK
-    [ -e "$SYS/class/block/$PART" ] || fail no_internal_storage
-    $SETRO "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null
-    $MODPROBE loop 2>/dev/null
-    LOOP=$($LOSETUP -f 2>/dev/null)
-    [ -n "$LOOP" ] && $LOSETUP -r -o "$PPFW_OFFSET" "$LOOP" "$PAPERPLANE_ROOT/dev/$PART" 2>/dev/null || fail no_vendor_system
-    DEV=$LOOP
+if from_vendor_system || from_image; then
+    if is_mounted /mnt/games && mkdir -p "${SAVED%/*}" 2>/dev/null && copy_to "$SAVED" "$RUN"; then
+        rm -f "${SAVED%/*}/README.txt"
+        sync
+        na_log "$LOG" "ready from=$PART saved=1"
+    else
+        na_log "$LOG" "ready from=$PART saved=0"
+    fi
+    exit 0
 fi
-mkdir -p "$R/vendor"
-$MOUNT -t ext4 -o ro,noload,nosuid,nodev,noexec "$DEV" "$R/vendor" 2>/dev/null || { unloop; fail mount; }
-rc=0
-if all_in "$R/vendor$PPFW_FROM"; then copy_to "$RUN" "$R/vendor$PPFW_FROM" || rc=copy; else rc=no_files; fi
-$UMOUNT "$R/vendor"
-unloop
-[ "$rc" = 0 ] || fail "$rc"
-if is_mounted /mnt/games && mkdir -p "${SAVED%/*}" 2>/dev/null && copy_to "$SAVED" "$RUN"; then
-    sync
-    na_log "$LOG" "ready from=$PART saved=1"
-else
-    na_log "$LOG" "ready from=$PART saved=0"
-fi
-exit 0
+ask_for_files
+fail "$WHY"

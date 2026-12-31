@@ -259,7 +259,10 @@
     "disk": "mmcblk2",
     "partition": "rootfs",
     "offset_bytes": 51904512,
-    "from": "/lib/firmware"
+    "from": "/lib/firmware",
+    "update_file": "trimui_tg3040.awimg",
+    "update_file_part": "rootfs.fex",
+    "update_file_url": "https://github.com/trimui/firmware_brick/releases"
    }
   }
  },
