@@ -1,0 +1,98 @@
+{
+  "comment": "DSperate (Nintendo DS), a libretro core of the menu, built per chip. SOURCE_DATE_EPOCH is the same for every core.",
+  "format": 1,
+  "name": "libretro-dsperate",
+  "version": "4.6.0-lr.1",
+  "licence": "GPL-3.0-or-later (LICENSE), with BSD-2-Clause, GPL-2.0-or-later and MIT parts",
+  "sources": [
+    {
+      "name": "dsperate",
+      "repo": "https://github.com/thwonp/dsperate-lr",
+      "commit": "aaa949075c23bd361302c24b1e6da1981579f6d8",
+      "file": "dsperate-aaa949075c23bd361302c24b1e6da1981579f6d8.tar.gz",
+      "url": "https://codeload.github.com/thwonp/dsperate-lr/tar.gz/aaa949075c23bd361302c24b1e6da1981579f6d8",
+      "sha256": "caee8a254906fce38a7126826bfee6529d4f59ed1bf30cee468727c89dc9aeac",
+      "licence": "GPL-3.0-or-later (LICENSE); include/libretro.h MIT"
+    },
+    {
+      "name": "dsperate_core",
+      "repo": "https://github.com/beebono/DSperate",
+      "commit": "6e87946d10732cd6d56b6399bdf4d53029086b42",
+      "file": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+      "url": "https://codeload.github.com/beebono/DSperate/tar.gz/6e87946d10732cd6d56b6399bdf4d53029086b42",
+      "sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+      "licence": "GPL-3.0-or-later (LICENSE), with FreeBIOS (BSD-2-Clause, src/core/bios/LICENSE.freebios), FAAD2 (GPL-2.0-or-later, src/core/dsp/faad2/COPYING; Code from FAAD2 is copyright (c) Nero AG, www.nero.com), teakra (MIT) and miniz (MIT)",
+      "submodule_of": "dsperate",
+      "path": "DSperate"
+    }
+  ],
+  "note": "src/core/cheat/analog_db/usrcheat-analog.dat in DSperate's archive has no licence: the build deletes it before compiling.",
+  "patches": [
+    {
+      "file": "0001-version-without-git.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "CMakeLists.txt: the version the core reports is given by the build"
+    },
+    {
+      "file": "0002-without-the-analog-stick-database.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "DSperate's built-in stick patches, which have no licence, and their option are left out"
+    },
+    {
+      "file": "0003-screen-layouts-and-a-stylus-pointer.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "src/libretro.cpp: four screen layouts in the panel's shape, L2 swaps the screens or, held, changes the layout, a stick moves the stylus pointer and R2 touches"
+    },
+    {
+      "file": "0004-saves-of-games-not-in-the-list.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "src/libretro.cpp: the save memory of a game not in the save list stays where the frontend was given it, and a save file of an odd size is not refused"
+    },
+    {
+      "file": "0005-zipped-games-in-memory.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "src/libretro.cpp: a zipped game is unpacked into memory, not into a folder beside it"
+    }
+  ],
+  "build": {
+    "sdk": "glibc-gcc13",
+    "set": "cores",
+    "script": "packages/libretro-dsperate/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh",
+      "packages/libretro/ds-shared.h",
+      "packages/libretro-dsperate/patches"
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "dsperate_libretro.so"
+    ]
+  }
+}

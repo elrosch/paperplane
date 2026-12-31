@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 spec = importlib.util.spec_from_file_location("sdk", os.path.join(ROOT, "tools", "sdk.py"))
 sdk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sdk)
-SDKS = ("glibc", "musl")
+SDKS = ("glibc", "glibc-gcc13", "musl")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -52,6 +52,12 @@ class Sdks(unittest.TestCase):
                 froms = [l.split()[1:] for l in fh if l.startswith("FROM ")]
             self.assertEqual(froms, [[spec["base_image"], "AS", "sdk"], ["sdk", "AS", "set"]], name)
             self.assertRegex(spec["base_image"], r"@sha256:[0-9a-f]{64}$", name)
+
+    def test_glibc_gcc13_is_the_glibc_sdk_and_one_compiler_more(self):
+        self.assertEqual(load("sdk/glibc-gcc13/base.json")["debs"], load("sdk/glibc/base.json")["debs"])
+        ours, theirs = ({r["file"] for r in load(p)["debs"]} for p in ("sdk/glibc-gcc13/sets/cores.json", "sdk/glibc/sets/retroarch.json"))
+        self.assertLessEqual(theirs, ours)
+        self.assertTrue(all("-13" in f for f in ours - theirs), ours - theirs)
 
     def test_the_name_is_the_hash_of_the_inputs(self):
         self.assertRegex(sdk.tag("glibc"), r"^pp-sdk-glibc:[0-9a-f]{12}$")

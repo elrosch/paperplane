@@ -488,6 +488,119 @@
      "GLIBCXX": "GLIBCXX_3.4.29"
     }
    }
+  },
+  "libretro-mupen64plus-next": {
+   "file": "mupen64plus_next_libretro.so",
+   "rk3326": {
+    "package": "libretro-mupen64plus-next",
+    "chip": "rk3326",
+    "output": "mupen64plus_next_libretro.so"
+   },
+   "h700": {
+    "package": "libretro-mupen64plus-next",
+    "chip": "h700",
+    "output": "mupen64plus_next_libretro.so",
+    "needed": [
+     "libEGL.so.1",
+     "libGLESv2.so.2",
+     "libstdc++.so.6",
+     "libm.so.6",
+     "libmvec.so.1",
+     "libgcc_s.so.1",
+     "libc.so.6"
+    ],
+    "newest_symbols": {
+     "CXXABI": "CXXABI_1.3.8",
+     "GCC": "GCC_3.0",
+     "GLIBC": "GLIBC_2.40",
+     "GLIBCXX": "GLIBCXX_3.4.32"
+    }
+   }
+  },
+  "libretro-puae2021": {
+   "file": "puae2021_libretro.so",
+   "rk3326": {
+    "package": "libretro-puae2021",
+    "chip": "rk3326",
+    "output": "puae2021_libretro.so"
+   },
+   "h700": {
+    "package": "libretro-puae2021",
+    "chip": "h700",
+    "output": "puae2021_libretro.so",
+    "needed": [
+     "libm.so.6",
+     "libc.so.6"
+    ],
+    "newest_symbols": {
+     "GLIBC": "GLIBC_2.38"
+    }
+   }
+  },
+  "libretro-arqm68k": {
+   "file": "arq_m68k_libretro.so",
+   "rk3326": {
+    "package": "libretro-arqm68k",
+    "chip": "rk3326",
+    "output": "arq_m68k_libretro.so"
+   },
+   "h700": {
+    "package": "libretro-arqm68k",
+    "chip": "h700",
+    "output": "arq_m68k_libretro.so",
+    "needed": [
+     "libm.so.6",
+     "libc.so.6"
+    ],
+    "newest_symbols": {
+     "GLIBC": "GLIBC_2.38"
+    }
+   }
+  },
+  "libretro-dsperate": {
+   "file": "dsperate_libretro.so",
+   "rk3326": {
+    "package": "libretro-dsperate",
+    "chip": "rk3326",
+    "output": "dsperate_libretro.so"
+   },
+   "h700": {
+    "package": "libretro-dsperate",
+    "chip": "h700",
+    "output": "dsperate_libretro.so",
+    "needed": [
+     "libstdc++.so.6",
+     "libm.so.6",
+     "libgcc_s.so.1",
+     "libc.so.6"
+    ],
+    "newest_symbols": {
+     "CXXABI": "CXXABI_1.3.9",
+     "GCC": "GCC_3.0",
+     "GLIBC": "GLIBC_2.38",
+     "GLIBCXX": "GLIBCXX_3.4.30"
+    }
+   }
+  },
+  "libretro-arqnds": {
+   "file": "arq_nds_libretro.so",
+   "rk3326": {
+    "package": "libretro-arqnds",
+    "chip": "rk3326",
+    "output": "arq_nds_libretro.so"
+   },
+   "h700": {
+    "package": "libretro-arqnds",
+    "chip": "h700",
+    "output": "arq_nds_libretro.so",
+    "needed": [
+     "libm.so.6",
+     "libc.so.6"
+    ],
+    "newest_symbols": {
+     "GLIBC": "GLIBC_2.38"
+    }
+   }
   }
  },
  "system_files": {

@@ -43,7 +43,10 @@ CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_lib
          "libretro-parallel-n64": "parallel_n64_libretro.so", "libretro-flycastvl": "flycastvl_libretro.so",
          "libretro-ppsspp": "ppsspp_libretro.so", "libretro-arqgba": "arq_gba_libretro.so",
          "libretro-arqsnes": "arq_snes_libretro.so",
-         "libretro-supafaust": "mednafen_supafaust_libretro.so"}
+         "libretro-supafaust": "mednafen_supafaust_libretro.so",
+         "libretro-mupen64plus-next": "mupen64plus_next_libretro.so",
+         "libretro-puae2021": "puae2021_libretro.so", "libretro-arqm68k": "arq_m68k_libretro.so",
+         "libretro-dsperate": "dsperate_libretro.so", "libretro-arqnds": "arq_nds_libretro.so"}
 # FinalBurn Neo's and PPSSPP's packages also give files for the image's system folder (packages/libretro/pins.json
 # system_files); standalone PPSSPP is a package of its own (packages/ppsspp-standalone/pins.json).
 PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.items()},
@@ -301,7 +304,8 @@ class FrontendPackages(unittest.TestCase):
             recipe = pkg.load(f"{name}:h700")
             self.assertEqual(recipe["build"]["chips"], {"rk3326": {flag[name]: "-mcpu=cortex-a35"},
                                                         "h700": {flag[name]: "-mcpu=cortex-a53"}}, name)
-            gl = name in ("retroarch", "libretro-parallel-n64", "libretro-flycastvl", "libretro-ppsspp", "ppsspp-standalone")
+            gl = name in ("retroarch", "libretro-parallel-n64", "libretro-mupen64plus-next", "libretro-flycastvl", "libretro-ppsspp",
+                          "ppsspp-standalone")
             self.assertEqual([d["as"] for d in recipe["build"].get("deps", [])],
                              ["mesa-install.tar.gz", "glvnd", "gl-build"] if gl else [], name)
             for chip in CHIPS:

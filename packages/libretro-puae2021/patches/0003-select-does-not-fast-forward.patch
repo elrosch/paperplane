@@ -1,0 +1,85 @@
+Origin: ours (PaperPlane).
+Fast-forward has its hotkey in the menu, and the core has no option to turn its own off. A long press of the button that
+opens the on-screen keyboard does what a short one does.
+
+--- a/libretro/libretro-mapper.c
++++ b/libretro/libretro-mapper.c
+@@ -54,8 +54,6 @@ static unsigned retro_key_event_state[RETROK_LAST] = {0};
+ int16_t joypad_bits[RETRO_DEVICES];
+ int16_t joypad_axis[RETRO_DEVICES][RETRO_AXIS_MAX];
+ extern bool libretro_supports_bitmasks;
+-extern bool libretro_ff_enabled;
+-extern void retro_fastforwarding(bool);
+ extern dc_storage *dc;
+ extern unsigned char statusbar_text[RETRO_PATH_MAX];
+ extern float retro_refresh;
+@@ -1010,30 +1008,15 @@ void update_input(unsigned disable_keys)
+          switch (mk)
+          {
+             case RETRO_MAPPER_VKBD:
+-               if (now - mapper_keys_pressed_time > LONG_PRESS && libretro_ff_enabled)
+-                  retro_fastforwarding(false);
+-               else if (now - mapper_keys_pressed_time < SHORT_PRESS)
+-                  emu_function(EMU_VKBD);
+-               else
+-                  emu_function(EMU_STATUSBAR);
++               emu_function(EMU_VKBD);
+                mapper_keys_pressed_time = 0;
+                break;
+             case RETRO_MAPPER_STATUSBAR:
+-               if (now - mapper_keys_pressed_time > LONG_PRESS && libretro_ff_enabled)
+-                  retro_fastforwarding(false);
+-               else if (now - mapper_keys_pressed_time < SHORT_PRESS)
+-                  emu_function(EMU_STATUSBAR);
+-               else
+-                  emu_function(EMU_VKBD);
++               emu_function(EMU_STATUSBAR);
+                mapper_keys_pressed_time = 0;
+                break;
+          }
+       }
+-      else if (mapper_keys_pressed_time)
+-      {
+-         if (now - mapper_keys_pressed_time > LONG_PRESS && !libretro_ff_enabled)
+-            retro_fastforwarding(true);
+-      }
+    }
+ 
+    
+@@ -1366,22 +1349,12 @@ void update_input(unsigned disable_keys)
+                }
+                else if (mapper_keys[i] == TOGGLE_VKBD)
+                {
+-                  if (now - mapper_keys_pressed_time > LONG_PRESS && libretro_ff_enabled)
+-                     retro_fastforwarding(false);
+-                  else if (now - mapper_keys_pressed_time < SHORT_PRESS)
+-                     emu_function(EMU_VKBD);
+-                  else
+-                     emu_function(EMU_STATUSBAR);
++                  emu_function(EMU_VKBD);
+                   mapper_keys_pressed_time = 0;
+                }
+                else if (mapper_keys[i] == TOGGLE_STATUSBAR)
+                {
+-                  if (now - mapper_keys_pressed_time > LONG_PRESS && libretro_ff_enabled)
+-                     retro_fastforwarding(false);
+-                  else if (now - mapper_keys_pressed_time < SHORT_PRESS)
+-                     emu_function(EMU_STATUSBAR);
+-                  else
+-                     emu_function(EMU_VKBD);
++                  emu_function(EMU_STATUSBAR);
+                   mapper_keys_pressed_time = 0;
+                }
+                else if (mapper_keys[i] == SWITCH_JOYMOUSE)
+@@ -1389,11 +1362,6 @@ void update_input(unsigned disable_keys)
+                else
+                   retro_key_up(mapper_keys[i]);
+             }
+-            else if (mapper_keys_pressed_time)
+-            {
+-               if (now - mapper_keys_pressed_time > LONG_PRESS && !libretro_ff_enabled)
+-                  retro_fastforwarding(true);
+-            }
+          } /* for i */
+       } /* if retro_devices[j]==joypad */
+    } /* for j */

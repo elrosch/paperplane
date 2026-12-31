@@ -1,0 +1,88 @@
+{
+  "comment": "arqM68K (Amiga), a libretro core of the menu, built per chip. SOURCE_DATE_EPOCH is the same for every core.",
+  "format": 1,
+  "name": "libretro-arqm68k",
+  "version": "575d46e3fe42",
+  "licence": "GPL-2.0-or-later (LICENSE), with ISC, BSD-3-Clause and MIT parts from Arqulators",
+  "sources": [
+    {
+      "name": "arqm68k",
+      "repo": "https://github.com/Arqulation/arqM68K",
+      "commit": "575d46e3fe4278da202e5d302158417b23655d16",
+      "file": "arqm68k-575d46e3fe4278da202e5d302158417b23655d16.tar.gz",
+      "url": "https://codeload.github.com/Arqulation/arqM68K/tar.gz/575d46e3fe4278da202e5d302158417b23655d16",
+      "sha256": "5be55f2eaf6214d5ace46981983c999b2a504189582e3fcef864e1c11cf7f8d8",
+      "licence": "GPL-2.0-or-later (LICENSE)"
+    },
+    {
+      "name": "arqm68k_arqulators",
+      "repo": "https://github.com/Arqulation/Arqulators",
+      "commit": "d06f5d9ad09cdc34ad7307bde20949699ca75837",
+      "file": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+      "url": "https://codeload.github.com/Arqulation/Arqulators/tar.gz/d06f5d9ad09cdc34ad7307bde20949699ca75837",
+      "sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+      "licence": "GPL-2.0-or-later (LICENSE); linked in: the 68000 from ares ISC, the 68020 in part from MAME and the YM2151 from ymfm BSD-3-Clause (LICENSES), libchdr BSD-3-Clause, zstd BSD-3-Clause, LZ4 BSD-2-Clause, LZMA SDK public domain, miniz MIT, zlib, libretro-common MIT",
+      "submodule_of": "arqm68k",
+      "path": "arqulators"
+    }
+  ],
+  "patches": [
+    {
+      "file": "0001-crc32-h-with-the-static-zlib.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "CMakeLists.txt: builds with ARQULATORS_STATIC_ZLIB"
+    },
+    {
+      "file": "0002-fire-on-b-and-the-mouse-buttons-as-in-puae.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro/libretro.c, libretro/sharp.c: fire on B, the second button on A, the mouse's left button on L2 and its right one on R2"
+    },
+    {
+      "file": "0003-the-left-stick-moves-the-mouse.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro/libretro.c: with Left Stick as D-Pad off, the left stick moves the mouse"
+    },
+    {
+      "file": "0004-the-model-by-the-games-folder.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro/libretro.c: a game not on the core's list starts as the model its folder names (amiga1200, amiga600)"
+    }
+  ],
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/libretro-arqm68k/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh",
+      "packages/libretro-arqm68k/patches"
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "arq_m68k_libretro.so"
+    ]
+  }
+}

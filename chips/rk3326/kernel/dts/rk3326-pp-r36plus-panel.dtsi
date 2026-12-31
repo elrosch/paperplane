@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * PaperPlane, RK3326 mainline: the R36 Plus panel (4 in, 720x720) for ROCKNIX's generic-dsi driver, from arkos4clone's
+ * 4.4 tree for the model (rk3326-r36splus-linux.dtb, SHA-256
+ * 74a3fd1fc1837aaf89610b39a7524a9996d0732705ba8d3bbbd8206ea3cf1840, /dsi@ff450000/panel@0): its init commands
+ * as sent there, exit-sleep first, its lanes, flags and waits. Waits in I lines are hex (the driver's parse).
+ *
+ * The 4.4 mode is 36.5 MHz, 814 x 749 in all (59.87 Hz). The video PLL needs a whole number of MHz (docs/porting.md):
+ * 37 MHz with 822 x 750, 60.02 Hz.
+ */
+
+&internal_display {
+	panel_description =
+		"G size=72,72 delays=20,20,20,120,20 format=rgb888 lanes=4 flags=0xa03",
+		"M clock=37000 horizontal=720,49,4,49 vertical=720,15,4,11 default=1",
+		"I seq=11 wait=fa",
+		"I seq=b9f11283",
+		"I seq=ba338105f90e0e2000000000000000442500900a0000014f01000037",
+		"I seq=b82522f063",
+		"I seq=bf021100",
+		"I seq=b31010282803ff00000000",
+		"I seq=c0737350500000127000",
+		"I seq=bc46",
+		"I seq=cc0b",
+		"I seq=b480",
+		"I seq=b23c1230",
+		"I seq=e307070b0b030b00000000ff00c010",
+		"I seq=c13600323277f1cccc77773333",
+		"I seq=b50a0a",
+		"I seq=b68888",
+		"I seq=e9c8100a100fa1801231234786a180470800000d00000000000d00000048028baf4602888888888848138baf5713888888888800000000000000000000000000",
+		"I seq=ea9612010101780200000000004f318ba8317588888888884f208ba820648888888888230000010200000000000000000000000000000040a18000000000",
+		"I seq=e0000a0f293b3f4239060d10131514151017000a0f293b3f4239060d10131514151017",
+		"I seq=29 wait=32";
+
+	/delete-node/ display-timings;
+
+	/* Data only, for the builder's screen size check: generic-dsi reads panel_description. */
+	display-timings {
+		native-mode = <&pp_plus_timing>;
+
+		pp_plus_timing: timing0 {
+			clock-frequency = <37000000>;
+			hactive = <720>;
+			vactive = <720>;
+			hfront-porch = <49>;
+			hback-porch = <49>;
+			hsync-len = <4>;
+			vfront-porch = <15>;
+			vback-porch = <11>;
+			vsync-len = <4>;
+			hsync-active = <0>;
+			vsync-active = <0>;
+			de-active = <0>;
+			pixelclk-active = <0>;
+		};
+	};
+};

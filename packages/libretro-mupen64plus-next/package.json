@@ -1,0 +1,85 @@
+{
+  "comment": "Mupen64Plus-Next (Nintendo 64), a libretro core of the menu, built per chip. SOURCE_DATE_EPOCH is the same for every core.",
+  "format": 1,
+  "name": "libretro-mupen64plus-next",
+  "version": "8623e490a877",
+  "licence": "GPL-2.0 (LICENSE): mupen64plus-core and mupen64plus-rsp-hle GPL-2.0 (LICENSES), GLideN64 GPL-2.0 (GLideN64/LICENSE), its GLideNHQ GPL-2.0-or-later; parts of gles2n64 LGPL-3.0, FXAA and Glow MIT, readerwriterqueue BSD-2-Clause (GLideN64/licenses); libpng (its own licence), zlib and minizip (zlib), xxHash BSD-2-Clause, libretro-common MIT",
+  "source": {
+    "name": "mupen64plus_next",
+    "repo": "https://github.com/libretro/mupen64plus-libretro-nx",
+    "commit": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
+    "file": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+    "url": "https://codeload.github.com/libretro/mupen64plus-libretro-nx/tar.gz/8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
+    "sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+    "licence": "GPL-2.0 (LICENSE): mupen64plus-core and mupen64plus-rsp-hle GPL-2.0 (LICENSES), GLideN64 GPL-2.0 (GLideN64/LICENSE), its GLideNHQ GPL-2.0-or-later; parts of gles2n64 LGPL-3.0, FXAA and Glow MIT, readerwriterqueue BSD-2-Clause (GLideN64/licenses); libpng (its own licence), zlib and minizip (zlib), xxHash BSD-2-Clause, libretro-common MIT"
+  },
+  "note": "Built without Angrylion (no licence file in this tree; the original's is non-commercial), paraLLEl-RDP, paraLLEl-RSP and rsp-cxd4.",
+  "patches": [
+    {
+      "file": "0001-no-egl-image-reader-outside-android.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "GLideN64 opengl_GLInfo.cpp: EGL images are used on Android only, so copies of the picture to the console's RAM work"
+    },
+    {
+      "file": "0002-saved-shaders-on-gles-3.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro_core_options.h, libretro-common glsm.c, GLideN64 glsl_ShaderStorage.cpp: compiled shaders are kept and loaded on OpenGL ES 3.0, without a progress text"
+    },
+    {
+      "file": "0003-a-refused-state-is-reported.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "libretro.c, mupen64plus-core savestates.c: loading a state that does not fit reports a failure"
+    }
+  ],
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/libretro-mupen64plus-next/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh",
+      "packages/libretro-mupen64plus-next/patches"
+    ],
+    "deps": [
+      {
+        "from": "packages/mesa/pins.json",
+        "key": "install.tarball",
+        "as": "mesa-install.tar.gz"
+      },
+      {
+        "from": "packages/debian-sets/games-glvnd.json",
+        "key": "tree",
+        "as": "glvnd"
+      },
+      {
+        "from": "packages/debian-sets/gl-build-debs.json",
+        "key": "tree",
+        "as": "gl-build"
+      }
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "mupen64plus_next_libretro.so"
+    ]
+  }
+}

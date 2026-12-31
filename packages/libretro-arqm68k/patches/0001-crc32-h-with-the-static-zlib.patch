@@ -1,0 +1,15 @@
+Origin: ours (PaperPlane).
+With ARQULATORS_STATIC_ZLIB, zlib's own crc32.h was found before Arqulators' and the build failed.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -34,7 +34,8 @@ add_library(arq_m68k STATIC src/ami/ami.c src/ami/chips.c src/ami/keyboard.c src
+ 	src/st/st.c src/st/video.c src/st/keyboard.c src/st/start.c src/st/blitter.c src/st/msa.c src/st/hard.c src/st/cpu.c src/hard.c
+ 	src/x68k/x68k.c src/x68k/video.c src/x68k/dma.c src/x68k/disk.c src/x68k/sasi.c src/x68k/cpu.c)
+ target_include_directories(arq_m68k PUBLIC src)
+-target_link_libraries(arq_m68k PUBLIC arqulators-m68k arqulators-m68020 arqulators-cia arqulators-mc68901 arqulators-ay8910 arqulators-opm arqulators-msm6242 arqulators-rp5c01 arqulators-floppy arqulators-disc arqulators-lha arqulators-common Threads::Threads)
++# (arqulators-common first: zlib has a crc32.h too, and with ARQULATORS_STATIC_ZLIB its folder is searched)
++target_link_libraries(arq_m68k PUBLIC arqulators-common arqulators-m68k arqulators-m68020 arqulators-cia arqulators-mc68901 arqulators-ay8910 arqulators-opm arqulators-msm6242 arqulators-rp5c01 arqulators-floppy arqulators-disc arqulators-lha Threads::Threads)
+ target_compile_options(arq_m68k PRIVATE -O3 -falign-functions=64)
+ include(CheckIPOSupported)
+ check_ipo_supported(RESULT ipo)

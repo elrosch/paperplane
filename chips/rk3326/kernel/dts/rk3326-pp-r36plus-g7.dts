@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * PaperPlane, RK3326 mainline (R36 Plus, also sold as R36S Plus), for the g7 kernel: the R36S's g7 tree, whose board
+ * it shares, with its own panel and backlight.
+ */
+
+#include "rk3326-pp-r36s-g7.dts"
+#include "rk3326-pp-r36plus-panel.dtsi"
+#include "rk3326-pp-r36plus-board.dtsi"
+
+/ {
+	model = "GameConsole R36 Plus";
+	compatible = "gameconsole,r36plus", "rockchip,rk3326";
+};

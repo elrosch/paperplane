@@ -290,7 +290,7 @@ class Recipes(unittest.TestCase):
                           "rg40xxv-hdmi-wifi-gpu", "rg40xxv-v2-hdmi-wifi-gpu", "rgcubexx-hdmi-wifi-gpu"])
         self.assertEqual([x[1:] for x in words("rk3326") if x[0] == "tree"],
                          [["chip", "r36s-g7"], ["chip", "a10mini-v4-g7"], ["chip", "r36s-universal-g7"],
-                          ["chip", "r36h-promax-g7"]])
+                          ["chip", "r36h-promax-g7"], ["chip", "r36plus-g7"]])
         self.assertEqual(kr.pins_for("rk3326", "g7")["Image"][0],
                          "63d00a2101c87e7ef5b205ed70d5b358069f29e1aa8cb49465239740cf365b21")
 
@@ -448,8 +448,9 @@ class DeviceTreeReport(unittest.TestCase):
                 light = now + enable
                 self.assertGreaterEqual(reset, 1)
                 self.assertGreaterEqual(init, 5)
-                self.assertEqual(list(sent)[-2:], ["11", "29"])
-                self.assertGreaterEqual(sent["29"] - sent["11"], 5)
+                order = list(sent)
+                self.assertEqual(order[-1], "29")
+                self.assertGreaterEqual(sent[order[order.index("11") + 1]] - sent["11"], 5)
                 self.assertGreaterEqual(light - sent["11"], 120)
                 self.assertGreaterEqual(enable, 17, "a whole frame before the light")
                 if tree in early:
@@ -481,6 +482,15 @@ class DeviceTreeReport(unittest.TestCase):
                      "backlight pwms: 164 0 40000 0", "backlight default: 80", "joypad amux-count: 4"):
             self.assertIn(line, text)
         self.assertFalse([x for x in text if "LDO_REG9" in x])
+
+    def test_the_r36plus_tree_differs_from_the_r36s_in_the_panel_and_backlight(self):
+        r36s, plus = self.report_lines("r36s-g7"), self.report_lines("r36plus-g7")
+        self.assertEqual([x for x in plus if x not in r36s], [
+            "model: GameConsole R36 Plus", "compatible: gameconsole,r36plus rockchip,rk3326", "panel init commands: 19",
+            "panel G and M: G size=72,72 delays=20,20,20,120,20 format=rgb888 lanes=4 flags=0xa03;"
+            "M clock=37000 horizontal=720,49,4,49 vertical=720,15,4,11",
+            "backlight pwms: 164 0 40000 0", "backlight default: 80"])
+        self.assertEqual(len(plus), len(r36s))
 
 
 

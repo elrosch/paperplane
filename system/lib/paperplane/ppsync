@@ -246,6 +246,25 @@ ports_ignores() {
     done
 }
 
+# Folders shared by an earlier version have its patterns: the Kickstart files that the Amiga emulator copies into Saves
+# stay on this device there too.
+KICKSTARTS='(?i)WHDLoad/Devs/Kickstarts'
+kickstart_ignores() {
+    local conf dir f
+    conf=$GAMES_DIR/config.xml
+    if ! grep -qF "$KICKSTARTS" "$conf"; then
+        "$BUSYBOX" sed "s#^\( *\)</ignores>#\1    <line>$KICKSTARTS</line>\n&#" "$conf" >"$R/ignores.new" &&
+            cp "$R/ignores.new" "$conf.tmp" && sync && mv -f "$conf.tmp" "$conf" && sync
+    fi
+    for dir in "$GAMES_MNT" "$GAMES_MNT/Saves" "$GAMES_MNT/Saves/amiga"; do
+        f=$dir/.stignore
+        grep -qiE "^    <folder id=.* path=\"$dir/?\"" "$conf" && ! grep -qF "$KICKSTARTS" "$f" 2>/dev/null || continue
+        { [ ! -e "$f" ] || "$BUSYBOX" awk 1 "$f"; echo "$KICKSTARTS"; } >"$R/ignores.new" &&
+            cp "$R/ignores.new" "$f.tmp" && sync && mv -f "$f.tmp" "$f" && sync
+    done
+    rm -f "$R/ignores.new"
+}
+
 # The systems' folders that have another name since 0.1.0. The menu renames them; one that is a shared folder itself
 # (Saves/PS) would stop with "folder path missing", so its path follows the name that is there.
 MOVED_FOLDERS="MD:megadrive SMS:mastersystem GG:gamegear SG1000:sg-1000 32X:sega32x DC:dreamcast PS:psx PCE:pcengine
@@ -288,6 +307,7 @@ cmd_start() {
         first_config || { failed no_config; return 1; }
     fi
     ports_ignores
+    kickstart_ignores
     moved_paths
     guard_folders || { failed card; return 1; }
     [ "$HELD_FOLDERS" = 0 ] || na_log "$LOG" "folders held=$HELD_FOLDERS why=another_card"

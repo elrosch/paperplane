@@ -4,8 +4,20 @@ PSP/SYSTEM
 // Ports' settings and caches (their home is Saves/ports).
 (?i)ports/.config
 (?i)ports/.cache
+// The Amiga emulator's copies of the Kickstart files, and disks it unpacked.
+(?i)WHDLoad/Devs/Kickstarts
+(?i)amiga/TEMP
+// The empty card arqNDS makes for homebrew, 256 MB.
+(?i)arqNDS SD card.img
+// Mupen64Plus-Next's compiled shaders, and the settings it writes at each start.
+(?i)Mupen64plus/shaders
+(?i)Mupen64plus/mupen64plus.ini
 // Files and folders still being copied by Files and the file transfer (their temporary names).
 (?d).pp-tmp-*
+// Saves the arq cores are still writing.
+(?d)*.srm.new
+(?d)*.disks.new
+(?d)*.hdsaves.new
 (?d).DS_Store
 (?d)._*
 (?d)Thumbs.db

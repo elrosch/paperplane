@@ -506,6 +506,13 @@ printf 'PORTS/.config\nPORTS/.cache\nPORTS/kept\n' >$G/Saves/.stignore
 ( PPSYNC_SOURCE_ONLY=1; . "$L/ppsync"; printf '                <line>PORTS/.config</line>\n' >>$C; ports_ignores; ports_ignores )
 say "ports-ignores [$($B/tr '\n' '|' <$G/Saves/.stignore)] conf=[$(tail -n 1 $C)]"
 rm -f $G/Saves/.stignore; cp /tmp/once $C
+# ---- the Amiga's Kickstart copies: a card whose folders were shared before their pattern
+printf 'PSP/SYSTEM\nmine' >$G/Saves/.stignore
+{ printf '    <folder id="a" label="a" path="%s" type="sendreceive">\n' "$G/Saves" "$G/Roms"
+  printf '    <defaults>\n        <ignores>\n            <line>PSP/SYSTEM</line>\n        </ignores>\n    </defaults>\n'; } >$C
+( PPSYNC_SOURCE_ONLY=1; . "$L/ppsync"; kickstart_ignores; kickstart_ignores )
+say "kickstarts [$($B/tr '\n' '|' <$G/Saves/.stignore)] roms=$([ -e $G/Roms/.stignore ] && echo yes || echo no) conf=[$(sed -n 's|^ *<line>\(.*\)</line>|\1|p' $C | $B/tr '\n' ' ')]"
+rm -f $G/Saves/.stignore; cp /tmp/once $C
 # ---- shared folders that are one system's: their paths follow the menu's rename, and back with a card that has the old name
 { for p in Saves/PS States/PS/ Saves/GBA Roms/MD/Hacks Roms/WS Saves/PS2 Saves; do printf '    <folder id="PS" label="PS" path="%s" type="sendreceive">\n' "$G/$p"; done; printf '        <folder id="" path="%s">\n' "$G/Saves/PS"; } >$C
 paths() { sed -n 's|.* path="'"$G"'/\([^"]*\)".*|\1|p' $C | $B/tr '\n' ' '; }
@@ -653,6 +660,8 @@ class SyncthingOnAnotherCard(InContainer):
         self.assertEqual(self.line("twice"), "same")
         self.assertEqual(self.line("ports-ignores"), "[(?i)ports/.config|(?i)ports/.cache|PORTS/kept|] "
                          "conf=[                <line>(?i)ports/.config</line>]")
+        self.assertEqual(self.line("kickstarts"), "[PSP/SYSTEM|mine|(?i)WHDLoad/Devs/Kickstarts|] roms=no "
+                         "conf=[PSP/SYSTEM (?i)WHDLoad/Devs/Kickstarts ]")
         self.assertEqual(self.line("paths-back"), "held=0 paused=0 hold=0")
 
     def test_bios_is_the_cards_only_while_its_files_are_in_use(self):
@@ -706,7 +715,9 @@ class Services(InContainer):
         # The default ignore patterns for new folders: each device's own settings and caches, copies in progress and
         # other systems' clutter. PSP states sync like any other.
         self.assertEqual(self.line("ignore-lines").strip("[]|").split("|"),
-                         ["PSP/SYSTEM", "(?i)ports/.config", "(?i)ports/.cache", "(?d).pp-tmp-*", "(?d).DS_Store", "(?d)._*",
+                         ["PSP/SYSTEM", "(?i)ports/.config", "(?i)ports/.cache", "(?i)WHDLoad/Devs/Kickstarts", "(?i)amiga/TEMP", "(?i)arqNDS SD card.img",
+                          "(?i)Mupen64plus/shaders", "(?i)Mupen64plus/mupen64plus.ini", "(?d).pp-tmp-*", "(?d)*.srm.new",
+                          "(?d)*.disks.new", "(?d)*.hdsaves.new", "(?d).DS_Store", "(?d)._*",
                           "(?d)Thumbs.db", "(?d)desktop.ini"])
         self.assertEqual(self.kv("keys"), {"cert": "1", "key": "1", "default_hash": "1"})
 

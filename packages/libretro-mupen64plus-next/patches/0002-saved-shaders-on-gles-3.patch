@@ -1,0 +1,40 @@
+Origin: ours (PaperPlane).
+The option that keeps compiled shaders was left out of OpenGL ES builds, and so was glProgramBinary, which loads them:
+it is in OpenGL ES 3.0. They load without a progress text, which took a frame for each step.
+
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+@@ -25,6 +25,11 @@ using namespace glsl;
+ 
+ #define SHADER_STORAGE_FOLDER_NAME "shaders"
+ 
++#ifdef __LIBRETRO__
++// Each step of the progress text is a frame of its own, which holds up the start.
++#define displayLoadProgress(...)
++#endif
++
+ static
+ std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fileExtension)
+ {
+--- a/libretro-common/glsm/glsm.c
++++ b/libretro-common/glsm/glsm.c
+@@ -2491,7 +2491,7 @@ void rglProgramBinary(GLuint program,
+ #ifdef GLSM_DEBUG
+    log_cb(RETRO_LOG_INFO, "glProgramBinary.\n");
+ #endif
+-#if !defined(HAVE_OPENGLES) || defined(HAVE_OPENGLES) && defined(HAVE_OPENGLES_3_1)
++#if !defined(HAVE_OPENGLES) || defined(HAVE_OPENGLES) && defined(HAVE_OPENGLES3)
+    glProgramBinary(program, binaryFormat, binary, length);
+ #else
+    printf("WARNING! Not implemented.\n");
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -527,6 +527,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+         },
+         "False"
+     },
++#endif
++#if !defined(VC) && !defined(HAVE_OPENGLES2)
+     {
+         CORE_NAME "-EnableShadersStorage",
+         "Cache GPU Shaders",

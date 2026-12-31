@@ -1,0 +1,258 @@
+Origin: ours (PaperPlane).
+The save file is <game>.srm, the frontend's name for DSperate's. A listed game gets the chip DSperate's list gives it. The
+file is never made shorter, a file of another size is fitted to the chip, and the old file stays until the new one is
+whole on the card.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -14,6 +14,7 @@
+ #include "online.h"
+ #include "nds.h"
+ #include "ds-shared.h"
++#include "cart.h"
+ #include "png.h"
+ #include "dsi.h"
+ #include "files.h"
+@@ -2330,6 +2331,8 @@
+ static uint32_t saveSeen, saveWritten, gbaSaveWritten;
+ static int saveQuiet;
+ 
++// The old file stays until the new one is whole on the card. What it holds past the chip's end is kept: it can be longer
++// than the chip (another emulator's trailer, or a larger chip than the one found so far).
+ static void writeFile(const char* path, const uint8_t* data, size_t size) {
+ 	char temporary[4096 + 8];
+ 	snprintf(temporary, sizeof(temporary), "%s.new", path);
+@@ -2337,35 +2340,72 @@
+ 	if (!f) {
+ 		return;
+ 	}
+-	bool const ok = fwrite(data, 1, size, f) == size;
+-	if (fclose(f) == 0 && ok) {
+-		remove(path);
+-		rename(temporary, path);
+-	} else {
++	bool ok = fwrite(data, 1, size, f) == size;
++	size_t oldSize = 0;
++	uint8_t* const old = arqReadFile(path, &oldSize);
++	if (old && oldSize > size) {
++		ok = fwrite(old + size, 1, oldSize - size, f) == oldSize - size && ok;
++	}
++	free(old);
++	ok = fflush(f) == 0 && fsync(fileno(f)) == 0 && ok;
++	if (fclose(f) != 0 || !ok || rename(temporary, path) != 0) {
+ 		remove(temporary);
+ 	}
+ }
+ 
+-static void writeSaves(void) {
+-	for (int which = 0; which < 2; ++which) {
+-		size_t size = 0;
+-		uint8_t* data = savePaths[which][0] ? ndsGetSave(nds, which, &size) : NULL;
+-		if (data && size) {
+-			writeFile(savePaths[which], data, size);
+-		}
+-		free(data);
++// Written on a thread, as waiting for the card would hold up the game.
++static struct SaveFile {
++	char path[4096];
++	uint8_t* data;
++	size_t size;
++} saveFiles[3];
++static pthread_t saveThread;
++static bool saveThreadOn;
++
++static void* writeSaveFiles(void* unused) {
++	(void) unused;
++	for (int i = 0; i < 3; ++i) {
++		if (saveFiles[i].data) {
++			writeFile(saveFiles[i].path, saveFiles[i].data, saveFiles[i].size);
++			free(saveFiles[i].data);
++			saveFiles[i].data = NULL;
++		}
+ 	}
++	return NULL;
++}
++
++static void waitForSaves(void) {
++	if (saveThreadOn) {
++		pthread_join(saveThread, NULL);
++		saveThreadOn = false;
++	}
++}
++
++static void takeSave(int which, const char* path) {
++	struct SaveFile* const s = &saveFiles[which];
++	s->size = 0;
++	s->data = path[0] ? ndsGetSave(nds, which == 2 ? NDS_SAVE_GBA : which, &s->size) : NULL;
++	if (s->data && !s->size) {
++		free(s->data);
++		s->data = NULL;
++	}
++	snprintf(s->path, sizeof(s->path), "%s", path);
++}
++
++static void writeSaves(void) {
++	waitForSaves();
++	takeSave(0, savePaths[0]);
++	takeSave(1, savePaths[1]);
+ 	// The GBA cartridge's backup goes back beside it, once the game has changed it.
+ 	if (nds->gba && slot2SaveWrites(nds) != gbaSaveWritten) {
+-		size_t size = 0;
+-		uint8_t* data = ndsGetSave(nds, NDS_SAVE_GBA, &size);
+-		if (data && size) {
+-			writeFile(gbaSavePath, data, size);
+-		}
+-		free(data);
++		takeSave(2, gbaSavePath);
+ 	}
+ 	gbaSaveWritten = slot2SaveWrites(nds);
+ 	saveWritten = ndsSaveWrites(nds);
++	saveThreadOn = pthread_create(&saveThread, NULL, writeSaveFiles, NULL) == 0;
++	if (!saveThreadOn) {
++		writeSaveFiles(NULL);
++	}
+ }
+ 
+ static void watchSaves(void) {
+@@ -2379,7 +2419,8 @@
+ }
+ 
+ // The save file names: the game's name (without its folder and extension) in the save folder, or
+-// beside the game when the frontend gives none; .sav, and for a DSi title also .private.sav.
++// beside the game when the frontend gives none; .srm, as the frontend names other cores' saves, and for a DSi title also
++// .private.sav. The frontend leaves the .srm alone, as the core gives it no save memory.
+ static void namesaves(const char* gamePath) {
+ 	const char* folder = NULL;
+ 	if (!environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &folder) || !folder || !*folder) {
+@@ -2407,7 +2448,7 @@
+ 	} else {
+ 		snprintf(dir, sizeof(dir), ".");
+ 	}
+-	snprintf(savePaths[0], sizeof(savePaths[0]), "%s/%s.sav", dir, stem);
++	snprintf(savePaths[0], sizeof(savePaths[0]), "%s/%s.srm", dir, stem);
+ 	snprintf(savePaths[1], sizeof(savePaths[1]), "%s/%s.private.sav", dir, stem);
+ 	snprintf(sdPath, sizeof(sdPath), "%s/arqNDS SD card.img", dir);
+ 	snprintf(scriptPath, sizeof(scriptPath), "%s/%s.lua", dir, stem);
+@@ -2434,6 +2475,38 @@
+ 	return true;
+ }
+ 
++// The size of the game's save chip by DSperate's list, up to 1 MB, or 0. A listed game needs no guess, and gets the same
++// chip in both cores whatever the file's size.
++static int listedChip(void) {
++	static const struct { uint32_t code, type; } list[] = {
++#include "save_list.inc"
++	};
++	uint32_t code = 0;
++	if (!nds->cart || nds->cart->isNand) {
++		return 0;
++	}
++	memcpy(&code, nds->cart->gameCode, sizeof(code));
++	for (size_t i = 0; i < sizeof(list) / sizeof(list[0]); ++i) {
++		if (list[i].code == code) {
++			// 1 is 512 bytes, 2 is 8 KB, 3 to 7 are 64 KB to 1 MB.
++			uint32_t const type = list[i].type;
++			return type == 1 ? 512 : type == 2 ? 8 << 10 : type >= 3 && type <= 7 ? 64 << 10 << (type - 3) : 0;
++		}
++	}
++	return 0;
++}
++
++// A save of a size no chip has, for the chip it belongs to.
++static uint8_t* fitSave(const uint8_t* data, size_t size, size_t* fitted) {
++	*fitted = dss_chip(size);
++	uint8_t* const save = malloc(*fitted);
++	if (save) {
++		memset(save, 0xFF, *fitted);
++		memcpy(save, data, size < *fitted ? size : *fitted);
++	}
++	return save;
++}
++
+ static uint8_t* readMember(const char* archive, const char* member, size_t* size) {
+ 	char path[8192];
+ 	snprintf(path, sizeof(path), "%s#%s", archive, member);
+@@ -2718,7 +2791,10 @@
+ 		static const struct OptionChoice chips[] = { { "eeprom-512", 512 }, { "eeprom-8k", 8 << 10 }, { "fram-32k", 32 << 10 },
+ 			{ "eeprom-64k", 64 << 10 }, { "flash-256k", 256 << 10 }, { "flash-512k", 512 << 10 }, { "flash-1m", 1 << 20 },
+ 			{ "flash-8m", 8 << 20 } };
+-		int const chip = which == 0 ? optionChoice(environ_cb, "arq_nds_save_chip", chips, sizeof(chips) / sizeof(chips[0]), 0) : 0;
++		// A frontend may have compressed it (RetroArch's RZIP).
++		bool const packed = data && size >= 6 && !memcmp(data, "#RZIPv", 6);
++		int const chosen = which == 0 ? optionChoice(environ_cb, "arq_nds_save_chip", chips, sizeof(chips) / sizeof(chips[0]), 0) : 0;
++		int const chip = packed || which || dsiTitle ? 0 : chosen ? chosen : listedChip();
+ 		uint8_t* sized = chip && (!data || size != (size_t) chip) ? malloc((size_t) chip) : NULL;
+ 		if (sized) {
+ 			memset(sized, 0xFF, (size_t) chip);
+@@ -2733,13 +2809,16 @@
+ 			}
+ 			free(sized);
+ 		}
+-		if (data && !ndsSetSave(nds, which, data, size)) {
++		size_t fittedSize = 0;
++		uint8_t* const fitted = data && which == 0 && !dsiTitle ? fitSave(data, size, &fittedSize) : NULL;
++		if (data && (packed || (!ndsSetSave(nds, which, data, size) && !(fitted && ndsSetSave(nds, which, fitted, fittedSize))))) {
+ 			// Left alone rather than written over.
+ 			if (log_cb) {
+ 				log_cb(RETRO_LOG_WARN, "arqNDS: %s isn't a save this game can use, so it is left alone\n", savePaths[which]);
+ 			}
+ 			savePaths[which][0] = 0;
+ 		}
++		free(fitted);
+ 		free(data);
+ 	}
+ 	if (ndsHasDldi(nds) && !ndsInsertSd(nds, sdPath) && log_cb) {
+@@ -3074,6 +3153,7 @@
+ 	if (ndsSaveWrites(nds) != saveWritten) {
+ 		writeSaves();
+ 	}
++	waitForSaves();
+ 	if (rumbling && rumble.set_rumble_state) {
+ 		rumble.set_rumble_state(0, RETRO_RUMBLE_STRONG, 0);
+ 		rumble.set_rumble_state(0, RETRO_RUMBLE_WEAK, 0);
+--- a/src/cart.c
++++ b/src/cart.c
+@@ -725,10 +725,10 @@
+ 	}
+ }
+ 
+-// FLASH is emulated at 512K until a game writes past that (1M and 8M chips exist), as save files
+-// of unknown chips are sized by what the game uses.
++// FLASH is emulated at 512K until a game writes past that (1M and 8M chips exist). One that a save file gave its size
++// grows too: the file can be from before the game used the rest of its chip.
+ static void saveGrow(struct Cart* cart, uint32_t address) {
+-	if (cart->saveType != SAVE_FLASH || cart->saveFixed || address < cart->saveSize || address >= (8u << 20)) {
++	if (cart->saveType != SAVE_FLASH || address < cart->saveSize || address >= (8u << 20)) {
+ 		return;
+ 	}
+ 	uint32_t size = cart->saveSize;
+@@ -1078,10 +1078,7 @@
+ 
+ bool cartSetSave(struct Cart* cart, const uint8_t* data, uint32_t size) {
+ 	if (cart->isNand) {
+-		if (size != cart->nandSize) {
+-			return false;
+-		}
+-		memcpy(cart->nand, data, size);
++		memcpy(cart->nand, data, size < cart->nandSize ? size : cart->nandSize);
+ 		cart->saveFixed = true;
+ 		return true;
+ 	}
+@@ -1122,15 +1119,7 @@
+ 	if (!cart->save || (!cart->saveFixed && !cart->saveDirty)) {
+ 		return NULL;
+ 	}
+-	if (cart->saveFixed) {
+-		*size = cart->saveSize;
+-		return cart->save;
+-	}
+-	// The smallest chip of the type that holds what the game used.
+-	uint32_t n = cart->saveType == SAVE_EEPROM_TINY ? 512 : cart->saveType == SAVE_EEPROM ? 8u << 10 : cart->saveAskedId ? 256u << 10 : 128u << 10;
+-	while (n < cart->saveUsed && n < cart->saveSize) {
+-		n <<= 1;
+-	}
+-	*size = n;
++	// Whole, not only what the game used: a chip made smaller by its file would put later data over the start.
++	*size = cart->saveSize;
+ 	return cart->save;
+ }

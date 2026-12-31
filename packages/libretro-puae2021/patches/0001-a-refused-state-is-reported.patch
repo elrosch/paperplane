@@ -1,0 +1,74 @@
+Origin: ours (PaperPlane).
+A state that is not PUAE's, is cut short or is never taken up was reported as loaded.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -8770,6 +8770,32 @@ size_t retro_serialize_size(void)
+    return save_state_file_size;
+ }
+ 
++/* Whether a state's chunks lead to its end mark: neither another core's, nor cut short.
++ * A chunk's length covers its 12 byte header, and 1 to 4 bytes of padding follow it. */
++static bool state_is_whole(const uint8_t *data, size_t size)
++{
++   size_t pos = 0;
++
++   if (size < 8 || memcmp(data, "ASF ", 4))
++      return false;
++
++   while (size - pos >= 8)
++   {
++      const uint8_t *chunk = data + pos;
++      size_t len           = ((size_t)chunk[4] << 24) | (chunk[5] << 16) | (chunk[6] << 8) | chunk[7];
++
++      if (!memcmp(chunk, "END ", 4))
++         return true;
++
++      len += 4 - (len & 3);
++      if (len < 12 || len > size - pos)
++         return false;
++      pos += len;
++   }
++
++   return false;
++}
++
+ bool retro_serialize(void *data_, size_t size)
+ {
+    struct zfile *state_file = save_state("libretro", (uae_u64)save_state_file_size);
+@@ -8783,8 +8809,9 @@ bool retro_serialize(void *data_, size_t size)
+       {
+          size_t len = zfile_fread(data_, 1, state_file_size, state_file);
+ 
++         /* The emulator doesn't say when its state outgrew the file */
+          if (len == state_file_size)
+-            success = true;
++            success = state_is_whole(data_, len);
+       }
+ 
+       zfile_fclose(state_file);
+@@ -8797,6 +8824,10 @@ bool retro_unserialize(const void *data_, size_t size)
+ {
+    bool success = false;
+ 
++   /* The emulator would keep going with what it has read of such a state */
++   if (!state_is_whole(data_, size))
++      return false;
++
+    /* Cannot restore state while any 'savestate'
+     * operation is underway
+     * > Actual restore is deferred until m68k_go(),
+@@ -8855,12 +8886,8 @@ bool retro_unserialize(const void *data_, size_t size)
+             }
+             libretro_runloop_active = true;
+ 
+-            /* If the above while loop times out, then
+-             * everything is completely broken. We cannot
+-             * handle this here, so just assume the restore
+-             * completed successfully... */
+             request_reset_drawing = true;
+-            success               = true;
++            success               = !savestate_state;
+          }
+          else
+          {

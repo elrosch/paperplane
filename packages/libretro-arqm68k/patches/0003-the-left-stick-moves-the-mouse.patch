@@ -1,0 +1,54 @@
+Origin: ours (PaperPlane).
+With "Left Stick as D-Pad" off, the left stick moves the mouse as the right one does. A device with no right stick has
+no other way to it.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -120,7 +120,7 @@ static struct retro_core_option_v2_definition optionDefinitions[] = {
+ 		"B is its red button, A blue, X yellow, Y green, L and R the shoulders and Start is play; with joysticks, those past B and A press keys.",
+ 		NULL, "input", { { "auto", "Auto" }, { "joystick", "Joysticks" }, { "cd32", "CD32 Pads" }, { NULL, NULL } }, "auto" },
+ 	{ "arq_m68k_left_stick_dpad", "Left Stick as D-Pad", NULL,
+-		"The left stick presses the D-pad too. Off: the game ignores the left stick.",
++		"The left stick presses the D-pad too.",
+ 		NULL, "input", SWITCH_VALUES, "enabled" },
+ 	{ "arq_m68k_mouse_stick", "Mouse on the Right Stick", NULL,
+ 		"The right stick moves the mouse. L2 is its left button and R2 its right one, with this on or off.",
+@@ -289,6 +289,9 @@ static void giveDescriptors(void) {
+ 		if (stickPad) {
+ 			d[n++] = (struct retro_input_descriptor) { port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X, "Left / Right" };
+ 			d[n++] = (struct retro_input_descriptor) { port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y, "Up / Down" };
++		} else if (stickMouse && !port) {
++			d[n++] = (struct retro_input_descriptor) { port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X, "Mouse X" };
++			d[n++] = (struct retro_input_descriptor) { port, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y, "Mouse Y" };
+ 		}
+ 	}
+ 	for (int i = 0; i < BUTTONS; i++) {
+@@ -338,19 +341,24 @@ static int atSpeed(int move) {
+ 	return v ? v : (move > 0) - (move < 0);
+ }
+ 
+-// The stick's, up to 10 counts a frame: finer near the middle
+-static int stickMove(unsigned axis) {
+-	int const v = input_state_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, axis) / 328;   // to 100
++// A stick's, up to 10 counts a frame: finer near the middle
++static int moveOf(unsigned index, unsigned axis) {
++	int const v = input_state_cb(0, RETRO_DEVICE_ANALOG, index, axis) / 328;   // to 100
+ 	int const past = v > 15 ? v - 15 : v < -15 ? v + 15 : 0;
+ 	return past ? past * abs(past) * 10 / (85 * 85) + (past > 0 ? 1 : -1) : 0;
+ }
++// The right one's, and the left one's when it isn't the D-pad: many handhelds have no right stick
++static int stickMove(unsigned axis) {
++	return moveOf(RETRO_DEVICE_INDEX_ANALOG_RIGHT, axis) + (stickPad ? 0 : moveOf(RETRO_DEVICE_INDEX_ANALOG_LEFT, axis));
++}
+ 
+ static void readInput(void) {
+ 	memset(ami.input.keys, 0, sizeof(ami.input.keys));
+ 	keysRead(input_state_cb, heldKeys, press);
+ 	bool pads[2][16];
+ 	for (unsigned port = 0; port < 2; port++) {
+-		unsigned const pushed = stickPad ? stickDpadHeld(input_state_cb, port) : 0;
++		// (The left stick moves about the keyboard either way)
++		unsigned const pushed = stickPad || oskTakesPad() ? stickDpadHeld(input_state_cb, port) : 0;
+ 		for (unsigned id = 0; id < 16; id++) {
+ 			pads[port][id] = input_state_cb(port, RETRO_DEVICE_JOYPAD, 0, id) || (pushed >> id & 1);
+ 		}

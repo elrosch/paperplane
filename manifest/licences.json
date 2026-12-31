@@ -1099,6 +1099,239 @@
   },
   {
    "section": "RetroArch and cores",
+   "name": "Mupen64Plus-Next",
+   "version": null,
+   "licence": "GPL-2.0, with LGPL-3.0, BSD-2-Clause, MIT and Zlib parts",
+   "url": "https://github.com/libretro/mupen64plus-libretro-nx",
+   "where": "/frontend/paperplane/cores",
+   "texts": [
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/LICENSE"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/mupen64plus-core/LICENSES"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/mupen64plus-rsp-hle/LICENSES"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/GLideN64/LICENSE"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/GLideN64/licenses/gles2n64/LICENSE"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/GLideN64/licenses/GLSL-FXAA/LICENSE.md"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/GLideN64/licenses/Glow/LICENSE"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/GLideN64/licenses/readerwriterqueue/LICENSE.md"
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/xxHash/xxhash.h",
+     "lines": [
+      1,
+      34
+     ]
+    },
+    {
+     "archive": "mupen64plus_next-8623e490a8773fcb6c10f424cebbdb0ac44e88ea.tar.gz",
+     "archive_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+     "path": "mupen64plus-libretro-nx-8623e490a8773fcb6c10f424cebbdb0ac44e88ea/custom/dependencies/libpng/png.h",
+     "lines": [
+      21,
+      121
+     ]
+    }
+   ]
+  },
+  {
+   "section": "RetroArch and cores",
+   "name": "PUAE 2021",
+   "version": null,
+   "licence": "GPL-2.0, with files of others in it: WHDLoad (copyright Bert Jahn, non-commercial), AmigaOS commands and libraries (copyright Commodore-Amiga and Amiga International, no licence stated), AROS (AROS Public License 1.1)",
+   "url": "https://github.com/libretro/libretro-uae",
+   "where": "/frontend/paperplane/cores",
+   "texts": [
+    {
+     "archive": "puae2021-7a985e9314a97a27b300c87f5b609ccca14a8785.tar.gz",
+     "archive_sha256": "cf45b942e658cb67d3a4603eece5ad0d7f0929f336fd5ca1c69d0a85a60218cd",
+     "path": "libretro-uae-7a985e9314a97a27b300c87f5b609ccca14a8785/COPYING"
+    },
+    {
+     "archive": "aros-license.txt",
+     "archive_sha256": "825705f4b1240cf5b88f44ac745dc9d9ebaa71ac087e53bbd69a1c3064ceb9c8"
+    },
+    {
+     "archive": "puae2021-7a985e9314a97a27b300c87f5b609ccca14a8785.tar.gz",
+     "archive_sha256": "cf45b942e658cb67d3a4603eece5ad0d7f0929f336fd5ca1c69d0a85a60218cd",
+     "path": "libretro-uae-7a985e9314a97a27b300c87f5b609ccca14a8785/deps/libchdr/LICENSE.txt"
+    },
+    {
+     "archive": "puae2021-7a985e9314a97a27b300c87f5b609ccca14a8785.tar.gz",
+     "archive_sha256": "cf45b942e658cb67d3a4603eece5ad0d7f0929f336fd5ca1c69d0a85a60218cd",
+     "path": "libretro-uae-7a985e9314a97a27b300c87f5b609ccca14a8785/deps/zstd/LICENSE"
+    }
+   ]
+  },
+  {
+   "section": "RetroArch and cores",
+   "name": "arqM68K",
+   "version": null,
+   "licence": "GPL-2.0-or-later, with ISC, BSD-3-Clause and MIT parts",
+   "url": "https://github.com/Arqulation/arqM68K",
+   "where": "/frontend/paperplane/cores",
+   "texts": [
+    {
+     "archive": "arqm68k-575d46e3fe4278da202e5d302158417b23655d16.tar.gz",
+     "archive_sha256": "5be55f2eaf6214d5ace46981983c999b2a504189582e3fcef864e1c11cf7f8d8",
+     "path": "arqM68K-575d46e3fe4278da202e5d302158417b23655d16/LICENSE"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/LICENSES/ISC-ares.txt"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/LICENSES/BSD-3-Clause-MAME.txt"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/LICENSES/BSD-3-Clause-ymfm.txt"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/deps/libchdr/LICENSE.txt"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/deps/lz4/LICENSE"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/deps/zlib/LICENSE"
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/deps/libretro-common/file/archive_file.c",
+     "lines": [
+      1,
+      21
+     ]
+    },
+    {
+     "archive": "arqm68k_arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837.tar.gz",
+     "archive_sha256": "02636c241df6e2511f19dd3e3372f7cfedce4fd8e866ce6ad2e4df8dde998f2d",
+     "path": "Arqulators-d06f5d9ad09cdc34ad7307bde20949699ca75837/deps/libchdr/deps/miniz-3.1.1/miniz.c",
+     "lines": [
+      2,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "section": "RetroArch and cores",
+   "name": "DSperate",
+   "version": null,
+   "licence": "GPL-3.0-or-later, with BSD-2-Clause, GPL-2.0-or-later and MIT parts",
+   "url": "https://github.com/thwonp/dsperate-lr",
+   "where": "/frontend/paperplane/cores",
+   "texts": [
+    {
+     "archive": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+     "archive_sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+     "path": "DSperate-6e87946d10732cd6d56b6399bdf4d53029086b42/LICENSE"
+    },
+    {
+     "archive": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+     "archive_sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+     "path": "DSperate-6e87946d10732cd6d56b6399bdf4d53029086b42/src/core/bios/LICENSE.freebios"
+    },
+    {
+     "archive": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+     "archive_sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+     "path": "DSperate-6e87946d10732cd6d56b6399bdf4d53029086b42/src/core/dsp/faad2/README",
+     "lines": [
+      10,
+      37
+     ]
+    },
+    {
+     "archive": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+     "archive_sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+     "path": "DSperate-6e87946d10732cd6d56b6399bdf4d53029086b42/src/core/dsp/teakra/LICENSE"
+    },
+    {
+     "archive": "dsperate_core-6e87946d10732cd6d56b6399bdf4d53029086b42.tar.gz",
+     "archive_sha256": "542359f3fd4646e389ad14e1d57c869947b163067ac4b2784ad2df7f2e048a2c",
+     "path": "DSperate-6e87946d10732cd6d56b6399bdf4d53029086b42/src/core/cart/miniz/LICENSE"
+    }
+   ]
+  },
+  {
+   "section": "RetroArch and cores",
+   "name": "arqNDS",
+   "version": null,
+   "licence": "GPL-2.0-or-later, with MIT and Zlib parts; built with GPL-3.0-or-later parts of DSperate",
+   "url": "https://github.com/Arqulation/arqNDS",
+   "where": "/frontend/paperplane/cores",
+   "texts": [
+    {
+     "archive": "arqnds-798760bf7a04bb5d6a12122b7d915d69ba4ca009.tar.gz",
+     "archive_sha256": "95077c3196f6f2dff8d7f2b4dac840580d4ff1cb6848955c4245f1b2da48a9db",
+     "path": "arqNDS-798760bf7a04bb5d6a12122b7d915d69ba4ca009/LICENSE"
+    },
+    {
+     "archive": "arqnds-798760bf7a04bb5d6a12122b7d915d69ba4ca009.tar.gz",
+     "archive_sha256": "95077c3196f6f2dff8d7f2b4dac840580d4ff1cb6848955c4245f1b2da48a9db",
+     "path": "arqNDS-798760bf7a04bb5d6a12122b7d915d69ba4ca009/deps/lua/LICENSE"
+    },
+    {
+     "archive": "arqnds_arqulators-3d4cfa98940781f5ad2bf8cc41efce813819af0b.tar.gz",
+     "archive_sha256": "17804d35ccd35f57eb69405f26b5971f446f062db3a039da1632e2a0650b052d",
+     "path": "Arqulators-3d4cfa98940781f5ad2bf8cc41efce813819af0b/deps/libretro-common/file/archive_file.c",
+     "lines": [
+      1,
+      21
+     ]
+    },
+    {
+     "archive": "arqnds_arqulators-3d4cfa98940781f5ad2bf8cc41efce813819af0b.tar.gz",
+     "archive_sha256": "17804d35ccd35f57eb69405f26b5971f446f062db3a039da1632e2a0650b052d",
+     "path": "Arqulators-3d4cfa98940781f5ad2bf8cc41efce813819af0b/deps/zlib/LICENSE"
+    }
+   ]
+  },
+  {
+   "section": "RetroArch and cores",
    "name": "PPSSPP",
    "version": "ad7d2994573f",
    "licence": "GPL-3.0-or-later as built (GPL-2.0-or-later with GPL-3.0-or-later parts)",

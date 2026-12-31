@@ -46,8 +46,8 @@ python3 -I tools/pkg.py check        # check every cached build against its lock
 python3 -I tools/locks.py check      # check every lock against its pins file
 ```
 
-The SDK images (`sdk/glibc`, `sdk/musl`) are named by the hash of their inputs and are made from the download cache
-when missing (`tools/sdk.py`).
+The SDK images (`sdk/glibc`, `sdk/glibc-gcc13`, `sdk/musl`) are named by the hash of their inputs and are made from the
+download cache when missing (`tools/sdk.py`).
 
 ## Full build
 
@@ -127,7 +127,7 @@ its options and outputs. The first image after these steps should use `--rebuild
 
 ## Licensing options
 
-The Snes9x, PicoDrive, FinalBurn Neo and ParaLLEl N64 cores and the Art Book Next theme are for non-commercial use only. With
+The Snes9x, PicoDrive, FinalBurn Neo, ParaLLEl N64 and PUAE 2021 cores and the Art Book Next theme are for non-commercial use only. With
 `PP_NONCOMMERCIAL=0` in the environment, the menu's build leaves out every part with such terms; the menu's
 `scripts/frontend.sh` lists them.
 
