@@ -10,13 +10,24 @@ PaperPlane uses it for a warmer picture at night. An attribute and not the
 CRTC's GAMMA_LUT property, because it has to change while a game holds the
 DRM master, and because the game would not know of it.
 
+The table takes no writes while it is on, so it is switched off for them, in
+the vertical blanking.
+
 The table's place, its entries (red in bits 23-16, green in 15-8, blue in
 7-0) and the enable bit are those of the vendor's driver.
 ---
 diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.c b/drivers/gpu/drm/sun4i/sun4i_tcon.c
 --- a/drivers/gpu/drm/sun4i/sun4i_tcon.c
 +++ b/drivers/gpu/drm/sun4i/sun4i_tcon.c
-@@ -829,6 +829,75 @@
+@@ -10,6 +10,7 @@
+ #include <linux/ioport.h>
+ #include <linux/media-bus-format.h>
+ #include <linux/module.h>
++#include <linux/mutex.h>
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+@@ -829,6 +830,90 @@ static int sun4i_tcon_init_irq(struct de
  	return 0;
  }
  
@@ -57,6 +68,20 @@ diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.c b/drivers/gpu/drm/sun4i/sun4i_tc
 +			enable = true;
 +	}
 +
++	guard(mutex)(&tcon->gamma_lock);
++
++	/*
++	 * The table takes no writes while it is on: off for the time they take,
++	 * in the vertical blanking if there is one, so that nothing shows.
++	 */
++	if (tcon->crtc && !drm_crtc_vblank_get(&tcon->crtc->crtc)) {
++		drm_crtc_wait_one_vblank(&tcon->crtc->crtc);
++		drm_crtc_vblank_put(&tcon->crtc->crtc);
++	}
++
++	regmap_update_bits(tcon->regs, SUN4I_TCON_GCTL_REG,
++			   SUN4I_TCON_GCTL_GAMMA_ENABLE, 0);
++
 +	/* One entry per value: red in bits 23-16, green 15-8, blue 7-0 */
 +	for (i = 0; enable && i < SUN4I_TCON_GAMMA_SIZE; i++) {
 +		u32 val = 0;
@@ -69,9 +94,10 @@ diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.c b/drivers/gpu/drm/sun4i/sun4i_tc
 +			     val);
 +	}
 +
-+	regmap_update_bits(tcon->regs, SUN4I_TCON_GCTL_REG,
-+			   SUN4I_TCON_GCTL_GAMMA_ENABLE,
-+			   enable ? SUN4I_TCON_GCTL_GAMMA_ENABLE : 0);
++	if (enable)
++		regmap_update_bits(tcon->regs, SUN4I_TCON_GCTL_REG,
++				   SUN4I_TCON_GCTL_GAMMA_ENABLE,
++				   SUN4I_TCON_GCTL_GAMMA_ENABLE);
 +
 +	for (c = 0; c < 3; c++)
 +		tcon->gamma_gain[c] = gain[c];
@@ -92,12 +118,13 @@ diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.c b/drivers/gpu/drm/sun4i/sun4i_tc
  static const struct regmap_config sun4i_tcon_regmap_config = {
  	.reg_bits	= 32,
  	.val_bits	= 32,
-@@ -1284,6 +1353,16 @@
+@@ -1284,6 +1369,17 @@ static int sun4i_tcon_bind(struct device
  				   tcon->id);
  	}
  
 +	if (of_device_is_compatible(dev->of_node,
 +				    "allwinner,sun50i-a100-tcon-lcd")) {
++		mutex_init(&tcon->gamma_lock);
 +		for (int i = 0; i < 3; i++)
 +			tcon->gamma_gain[i] = SUN4I_TCON_GAMMA_ONE;
 +		ret = devm_device_add_group(dev, &sun4i_tcon_gamma_group);
@@ -112,7 +139,12 @@ diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.c b/drivers/gpu/drm/sun4i/sun4i_tc
 diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.h b/drivers/gpu/drm/sun4i/sun4i_tcon.h
 --- a/drivers/gpu/drm/sun4i/sun4i_tcon.h
 +++ b/drivers/gpu/drm/sun4i/sun4i_tcon.h
-@@ -19,6 +19,7 @@
+@@ -15,10 +15,12 @@
+ #include <linux/kernel.h>
+ #include <linux/list.h>
+ #include <linux/mod_devicetable.h>
++#include <linux/mutex.h>
+ #include <linux/reset.h>
  
  #define SUN4I_TCON_GCTL_REG			0x0
  #define SUN4I_TCON_GCTL_TCON_ENABLE			BIT(31)
@@ -120,12 +152,13 @@ diff --git a/drivers/gpu/drm/sun4i/sun4i_tcon.h b/drivers/gpu/drm/sun4i/sun4i_tc
  #define SUN4I_TCON_GCTL_IOMAP_MASK			BIT(0)
  #define SUN4I_TCON_GCTL_IOMAP_TCON1			(1 << 0)
  #define SUN4I_TCON_GCTL_IOMAP_TCON0			(0 << 0)
-@@ -279,6 +280,9 @@
+@@ -279,6 +281,10 @@ struct sun4i_tcon {
  	/* Platform adjustments */
  	const struct sun4i_tcon_quirks	*quirks;
  
 +	/* Gain of red, green and blue in 1/256, see gamma_gain_store() */
 +	u16				gamma_gain[3];
++	struct mutex			gamma_lock;
 +
  	/* Associated crtc */
  	struct sun4i_crtc		*crtc;
