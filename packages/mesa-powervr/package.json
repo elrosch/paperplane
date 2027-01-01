@@ -19,7 +19,8 @@
   "set": "games",
   "script": "packages/mesa-powervr/build.sh",
   "shell": "bash",
-  "inputs": ["packages/mesa/patches/0002-gbm-bind-own-functions-locally.patch"],
+  "inputs": ["packages/mesa/patches/0002-gbm-bind-own-functions-locally.patch",
+             "packages/mesa-powervr/patches/0001-pvr-keep-the-biggest-scratch-buffer.patch"],
   "deps": [
    {"from": "packages/debian-sets/games-glvnd.json", "key": "tree", "as": "glvnd"},
    {"from": "packages/debian-sets/gl-build-debs.json", "key": "tree", "as": "gl-build"}

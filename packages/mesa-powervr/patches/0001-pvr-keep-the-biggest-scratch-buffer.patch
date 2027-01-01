@@ -1,0 +1,23 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] pvr: keep the biggest scratch buffer for partial renders
+
+The device keeps its last scratch buffer, but used it again only for a render of exactly the same size. A game that
+draws to targets of several sizes in each frame (N64, PSP) made and freed one or more a frame, with all its pages found,
+cleared, mapped and freed again: about 40% of a core for The Legend of Zelda: Ocarina of Time on a TrimUI Brick.
+
+--- a/src/imagination/vulkan/pvr_spm.c
++++ b/src/imagination/vulkan/pvr_spm.c
+@@ -183,8 +183,12 @@ VkResult pvr_spm_scratch_buffer_get_buffer(
+     * Thus we can safely use the same scratch buffer across multiple
+     * framebuffers as the scratch buffer is only used during PRs and only one PR
+     * can ever be executed at any one time.
++    *
++    * A bigger buffer does as well. Applications go back and forth between
++    * render targets of several sizes in every frame, and making a buffer for
++    * each change costs more time than many of the renders themselves.
+     */
+-   if (store->head_ref && store->head_ref->size == size) {
++   if (store->head_ref && store->head_ref->size >= size) {
+       buffer = store->head_ref;
+    } else {
+       VkResult result;

@@ -9,8 +9,9 @@ SRC=/build/mesa-powervr
 CPU="-O2 -mcpu=cortex-a53"
 rm -rf "$SRC" /build/host /build/target /build/install; mkdir -p "$SRC" /build
 tar xzf /dl/mesa-powervr-7ba8c9e9b193f78ae8f3f5e0b900bbe5111055c6.tar.gz -C "$SRC" --strip-components=1
-# The SDK's set has no patch(1). This patch changes one line of one file: replaced exactly once, or the build stops.
-python3 -I - "$SRC" /in/packages/mesa/patches/0002-gbm-bind-own-functions-locally.patch <<'PY'
+# The SDK's set has no patch(1). Each patch changes one file: every hunk replaced exactly once, or the build stops.
+for p in /in/packages/mesa/patches/0002-gbm-bind-own-functions-locally.patch /in/packages/mesa-powervr/patches/*.patch; do
+python3 -I - "$SRC" "$p" <<'PY'
 import re, sys
 src, lines = sys.argv[1], open(sys.argv[2], encoding="utf-8").read().split("\n")
 path, i = None, 0
@@ -34,6 +35,7 @@ while i < len(lines):
         sys.exit(f"{path}: the patch does not apply")
     open(path, "w", encoding="utf-8").write(data.replace("\n".join(old), "\n".join(new)))
 PY
+done
 
 NONE=(-Dplatforms= -Dglx=disabled -Dtools= -Dgallium-va=disabled -Dgallium-rusticl=false -Dteflon=false -Dperfetto=false
       -Dxmlconfig=disabled -Dexpat=disabled -Dzstd=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled

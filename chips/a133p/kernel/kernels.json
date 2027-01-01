@@ -1091,6 +1091,13 @@
       "origin": {
         "by": "ours"
       }
+    },
+    {
+      "file": "3102-drm-imagination-don-t-clear-new-objects-twice.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
     }
   ],
   "kernels": {
