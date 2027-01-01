@@ -684,7 +684,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&ledc_pe5_pin>;
 	vled-supply = <&reg_leds>;
-	allwinner,pixel-format = "rgb";
+	allwinner,pixel-format = "grb";
 	allwinner,t0h-ns = <400>;
 	allwinner,t0l-ns = <850>;
 	allwinner,t1h-ns = <800>;
