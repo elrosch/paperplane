@@ -594,6 +594,16 @@ snap z1; cp $R/proc/modules $OUT/z1/modules
 finish
 """
 
+# A module of the set that one outside it uses too (the button lights' driver and hid-playstation share
+# led_class_multicolor): it stays loaded, every other one goes, and the sleep's off ends off.
+SLEEP_SHARED = r"""
+step on; P on; wait_for bt=on
+sed 's/^crc_ccitt 16384 0 - /crc_ccitt 16384 1 lights, /' $R/proc/modules >$T/shared; cat $T/shared >$R/proc/modules
+step "sleep, a shared module"; P suspend; echo "rc=$?" >$OUT/suspend.rc
+snap z1; cp $R/proc/modules $OUT/z1/modules
+finish
+"""
+
 # A reproduction: a stand-in of the record's module timing reads the first ten modules while ppbt is part way
 # through its unloads (hci_uart gone, bluetooth still there), then loads bluetooth again 0.05 s after ppbt removed it.
 # Whenever it lands, the sleep's off ends off.
@@ -1101,6 +1111,14 @@ class Scenario(unittest.TestCase):
         self.assertNotIn("no time left", log)
         self.assertEqual(self.read(out, "z1/modules"), "")
         self.assertEqual(self.kv(self.read(out, "z1/summary"))["bt"], "off")
+
+    def test_a_module_something_else_uses_too_stays(self):
+        out = self.run_scenario("sleep-shared", SLEEP_SHARED)
+        log = self.read(out, "bt.log")
+        self.assertEqual(self.read(out, "suspend.rc").strip(), "rc=0", log)
+        self.assertRegex(log, r"suspend off ms=\d+ connected=0 was_on=1 result=off")
+        self.assertEqual(self.read(out, "z1/modules").strip(), "crc_ccitt 16384 1 lights, Live 0x0")
+        self.assertNotIn("rmmod crc_ccitt", self.read(out, "kernel.log"))
 
     def test_a_module_loaded_again_during_a_sleep_s_off_gets_one_more_pass(self):
         out = self.run_scenario("sleep-reload", SLEEP_RELOAD)

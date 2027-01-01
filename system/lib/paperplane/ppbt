@@ -254,10 +254,24 @@ is_loaded() {
     return 1
 }
 
+# held NAME: a module outside the set uses it (the button lights' driver and hid-playstation share
+# led_class_multicolor): it is not Bluetooth's to unload, and it stays for that one.
+held() {
+    local name size n by rest m
+    while read -r name size n by rest; do
+        [ "$name" = "$1" ] || continue
+        for m in $(echo "$by" | tr ',' ' '); do
+            case " $PPBT_MODULES " in *" $m "*) ;; *) [ "$m" != - ] && return 0 ;; esac
+        done
+        return 1
+    done <"$PROC/modules"
+    return 1
+}
+
 loaded_modules() {
     local m
     LOADED=
-    for m in $PPBT_MODULES; do is_loaded "$m" && LOADED="$LOADED $m"; done
+    for m in $PPBT_MODULES; do is_loaded "$m" && ! held "$m" && LOADED="$LOADED $m"; done
     LOADED=${LOADED# }
 }
 
@@ -737,7 +751,7 @@ rmmod_one() {
         cap "$T_RMMOD"
         run_bounded "$CAP" "$RMMOD" "$1"
         RC=$?
-        is_loaded "$1" && return 1
+        is_loaded "$1" && ! held "$1" && return 1
     fi
     return 0
 }
