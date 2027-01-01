@@ -1084,6 +1084,13 @@
       "origin": {
         "by": "ours"
       }
+    },
+    {
+      "file": "3101-input-gpio-keys-the-d-pad-as-the-left-stick.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
     }
   ],
   "kernels": {
