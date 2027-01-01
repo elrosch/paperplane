@@ -63,13 +63,14 @@
 	/*
 	 * PWM0 on PD23 at 50 kHz, switched by PH18, as in the vendor's device
 	 * tree. The launcher's ten steps are the ten tenths of the range, which
-	 * follow the eye here: the lowest is about 1 % of the light.
+	 * follow the eye here. The lowest is the PWM's shortest pulse, which is
+	 * still bright: the launcher darkens the picture as well (gamma_gain).
 	 */
 	backlight: backlight {
 		compatible = "pwm-backlight";
 		pwms = <&pwm 0 20000 0>;
 		enable-gpios = <&pio 7 18 GPIO_ACTIVE_HIGH>;
-		brightness-levels = <0 3 10 22 40 64 94 130 170 210 255>;
+		brightness-levels = <0 1 3 10 24 46 78 122 165 210 255>;
 		num-interpolated-steps = <25>;
 		default-brightness-level = <175>;
 	};
