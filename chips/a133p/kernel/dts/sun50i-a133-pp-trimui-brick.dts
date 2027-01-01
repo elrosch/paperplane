@@ -60,14 +60,18 @@
 		voltage-max-design-microvolt = <4200000>;
 	};
 
-	/* PWM0 on PD23 at 50 kHz, switched by PH18, as in the vendor's device tree */
+	/*
+	 * PWM0 on PD23 at 50 kHz, switched by PH18, as in the vendor's device
+	 * tree. The launcher's ten steps are the ten tenths of the range, which
+	 * follow the eye here: the lowest is about 1 % of the light.
+	 */
 	backlight: backlight {
 		compatible = "pwm-backlight";
 		pwms = <&pwm 0 20000 0>;
 		enable-gpios = <&pio 7 18 GPIO_ACTIVE_HIGH>;
-		brightness-levels = <0 255>;
-		num-interpolated-steps = <255>;
-		default-brightness-level = <160>;
+		brightness-levels = <0 3 10 22 40 64 94 130 170 210 255>;
+		num-interpolated-steps = <25>;
+		default-brightness-level = <175>;
 	};
 
 	/*
@@ -675,7 +679,7 @@
 };
 
 /*
- * The lights: one chain on PE5 with red first, the timings from the vendor's
+ * The lights: one chain on PE5 with green first, the timings from the vendor's
  * driver. In the chain's order: eight in the bar at the top, F2, F1, two at L
  * and two at R. Their driver is a module, which the menu loads only while the
  * lights are used: with the 5 V on, dark ones draw about 20 mA.
