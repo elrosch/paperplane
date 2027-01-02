@@ -17,11 +17,14 @@
 #   PPFW_IMAGE, PPFW_IMAGE_PART, PPFW_URL   optional: the vendor's update file, the name of the system partition's part
 #                 in it, and where people get it
 #
-# Taken from the first of: run/ppfw (this boot has them), GAMES (PaperPlane/firmware/DIR: an earlier boot saved them, or
-# a person put them there), the internal storage, the vendor's update file on GAMES. The internal storage is set
-# read-only, mounted read-only without a journal replay, and unmounted again: nothing is ever written to it. What the
-# last two gave is saved on GAMES, so they are read once. With none of them PaperPlane/firmware/README.txt says what to do.
-# Each step is one line in run/paperplane/firmware.log.
+# Taken from the first of: run/ppfw (this boot has them), the vendor's update file on GAMES, GAMES itself
+# (PaperPlane/firmware/DIR: an earlier boot saved them, or a person put them there), the internal storage. So an update
+# file replaces older files. The internal storage is set read-only, mounted read-only without a journal replay, and
+# unmounted again: nothing is ever written to it. What it or the update file gave is saved on GAMES, so each is read once:
+# update-file.txt beside the saved files has the size and time of the update file they came from, and the same one is not
+# read again. With none of them PaperPlane/firmware/README.txt says what to do. Each step is one line in
+# run/paperplane/firmware.log, with the start of each file's SHA-256: the files differ between versions of the vendor's
+# system, and nothing else tells which ones a device has.
 
 LIB=${PAPERPLANE_LIB:-/lib/paperplane}
 . "$LIB/common.sh"
@@ -151,19 +154,45 @@ image_part() {
     return 1
 }
 
-# The vendor's update file, as a person downloaded it, on GAMES: at its top or in PaperPlane/firmware. WHY stays the
-# internal storage's without one.
+# The vendor's update file, as a person downloaded it, on GAMES: at its top or in PaperPlane/firmware. False without one
+# (WHY is empty), with the one the saved files came from (WHY is empty), or with one that doesn't give the files.
 from_image() {
     local f
+    WHY=
     is_mounted /mnt/games && [ -n "${PPFW_IMAGE:-}" ] || return 1
     for f in "$GAMES_MNT/$PPFW_IMAGE" "${SAVED%/*}/$PPFW_IMAGE"; do
         [ -f "$f" ] || continue
         PART=image
+        STAMP=$("$BUSYBOX" stat -c '%s %Y' "$f" 2>/dev/null)
+        read_first_line "$SAVED/update-file.txt"
+        [ -n "$STAMP" ] && [ "$LINE" = "$STAMP" ] && all_in "$SAVED" && return 1
         image_part "$f" && loop_at "$f" "$AT" || { WHY=bad_image; return 1; }
         take_from "$LOOP"
         return
     done
     return 1
+}
+
+# ready WORDS...: the log's line for the files in RUN.
+ready() {
+    local f sum
+    for f in $PPFW_FILES; do
+        sum=$("$BUSYBOX" sha256sum "$RUN/$f" 2>/dev/null)
+        set -- "$@" "$f=$(printf '%.12s' "$sum")"
+    done
+    na_log "$LOG" "ready $*"
+}
+
+# What the vendor's system or its update file gave, kept on GAMES for the next boots.
+save() {
+    if is_mounted /mnt/games && mkdir -p "${SAVED%/*}" 2>/dev/null && copy_to "$SAVED" "$RUN"; then
+        [ -z "$STAMP" ] || na_put "$SAVED/update-file.txt" "$STAMP"
+        rm -f "${SAVED%/*}/README.txt"
+        sync
+        ready "from=$PART" saved=1
+    else
+        ready "from=$PART" saved=0
+    fi
 }
 
 # The folder for the files, with a note that says how to get them. The menu names the note.
@@ -207,22 +236,27 @@ trap 'exit 1' HUP INT TERM
 all_in "$RUN" && exit 0
 rm -f "$R/error"
 
+LOOP=
+STAMP=
+if from_image; then
+    save
+    exit 0
+fi
+STAMP=
+IMAGE_WHY=$WHY
+[ -z "$IMAGE_WHY" ] || na_log "$LOG" "update file not used why=$IMAGE_WHY"
+
 if is_mounted /mnt/games && all_in "$SAVED"; then
     copy_to "$RUN" "$SAVED" || fail copy
-    na_log "$LOG" "ready from=games"
+    ready from=games
     exit 0
 fi
 
-LOOP=
-if from_vendor_system || from_image; then
-    if is_mounted /mnt/games && mkdir -p "${SAVED%/*}" 2>/dev/null && copy_to "$SAVED" "$RUN"; then
-        rm -f "${SAVED%/*}/README.txt"
-        sync
-        na_log "$LOG" "ready from=$PART saved=1"
-    else
-        na_log "$LOG" "ready from=$PART saved=0"
-    fi
+if from_vendor_system; then
+    save
     exit 0
 fi
+# An update file that doesn't work is what its owner can do something about.
+WHY=${IMAGE_WHY:-$WHY}
 ask_for_files
 fail "$WHY"
