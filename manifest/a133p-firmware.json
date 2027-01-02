@@ -1,4 +1,35 @@
 {
- "note": "Firmware files for the A133P's images: none pinned yet. The XR829's (Wi-Fi and Bluetooth) have no licence that allows passing them on, so the system takes them from the device (chips/a133p/chip.json device_defaults.wireless.device_firmware). The GPU's, which chip.json graphics names, is powervr/rogue_22.102.54.38_v1.fw on the powervr branch of https://gitlab.freedesktop.org/imagination/linux-firmware: 118784 bytes, sha256 b571cdd90312c20fe87f14aae43484f7279859921ae3abe58e935412040c7f98 in the test images. Its entry here needs the branch's commit and the entry of its licence file.",
- "files": []
+ "note": "Firmware files for the A133P's images, from packages/linux-firmware-powervr. Only the GPU's, which chips/a133p/chip.json graphics names. The XR829's (Wi-Fi and Bluetooth) have no licence that allows passing them on, so the system takes them from the device (chip.json device_defaults.wireless.device_firmware).",
+ "source": {
+  "name": "linux-firmware, Imagination's fork",
+  "repository": "https://gitlab.freedesktop.org/imagination/linux-firmware.git",
+  "branch": "powervr",
+  "commit": "8a58f81883f7be458daa34e418cc4079f995b279",
+  "commit_date": "2026-04-15T10:14:09Z",
+  "same_as": "packages/linux-firmware-powervr/package.json source (the pinned commit)"
+ },
+ "files": [
+  {
+   "name": "powervr/rogue_22.102.54.38_v1.fw",
+   "package": "linux-firmware-powervr",
+   "file": "powervr/rogue_22.102.54.38_v1.fw",
+   "image_path": "/lib/firmware/powervr/rogue_22.102.54.38_v1.fw",
+   "sha256": "b571cdd90312c20fe87f14aae43484f7279859921ae3abe58e935412040c7f98",
+   "bytes": 118784,
+   "last_changed_by": "8a58f81883f7be458daa34e418cc4079f995b279 (2026-04-15, 'powervr: update Imagination Rogue firmware images')",
+   "version": "1.1.OS@6976702 (WHENCE)",
+   "for": "powervr, the PowerVR GE8300 (BVNC 22.102.54.38)",
+   "licence": "LICENSE.powervr",
+   "whence": "Driver: powervr; 'License: Redistributable. See LICENSE.powervr for details'"
+  },
+  {
+   "name": "LICENSE.powervr",
+   "package": "linux-firmware-powervr",
+   "file": "LICENSE.powervr",
+   "image_path": "/lib/firmware/powervr/LICENSE.powervr",
+   "sha256": "1c9aa6bd6703a7ce1cdb879542fa1d8aca115a327bd819b193c971de9c53f402",
+   "bytes": 2190,
+   "for": "Imagination Technologies' terms for the GPU's firmware; every image with the firmware carries it beside the file (image_path)."
+  }
+ ]
 }

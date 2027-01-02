@@ -56,6 +56,7 @@ The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned
 | Component | Licence | Source |
 | --- | --- | --- |
 | Realtek Wi-Fi and Bluetooth firmware | Redistributable, `LICENCE.rtlwifi_firmware.txt` | https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git |
+| PowerVR GPU firmware (A133P, `packages/linux-firmware-powervr`) | Redistributable, `LICENSE.powervr` | https://gitlab.freedesktop.org/imagination/linux-firmware |
 
 ## Root file system
 

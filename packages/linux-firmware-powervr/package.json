@@ -1,0 +1,29 @@
+{
+  "comment": "The firmware of the A133P's GPU (PowerVR GE8300), from Imagination's fork of linux-firmware at one pinned commit. No build: each file is a download pin, as in packages/linux-firmware. manifest/a133p-firmware.json names the files here, with the image path and the licence, which goes beside the firmware in every image.",
+  "format": 1,
+  "name": "linux-firmware-powervr",
+  "version": "20260415",
+  "licence": "Redistributable, LICENSE.powervr (Imagination Technologies' terms), as WHENCE says",
+  "source": {
+    "name": "linux-firmware, Imagination's fork",
+    "repository": "https://gitlab.freedesktop.org/imagination/linux-firmware.git",
+    "branch": "powervr",
+    "commit": "8a58f81883f7be458daa34e418cc4079f995b279",
+    "commit_date": "2026-04-15T10:14:09Z",
+    "checked": "Commit and both files' sha256 read from a git clone of the repository. Its WHENCE lists the file under 'Driver: powervr', version 1.1.OS@6976702."
+  },
+  "files": [
+    {
+      "path": "powervr/rogue_22.102.54.38_v1.fw",
+      "url": "https://gitlab.freedesktop.org/imagination/linux-firmware/-/raw/8a58f81883f7be458daa34e418cc4079f995b279/powervr/rogue_22.102.54.38_v1.fw",
+      "sha256": "b571cdd90312c20fe87f14aae43484f7279859921ae3abe58e935412040c7f98",
+      "bytes": 118784
+    },
+    {
+      "path": "LICENSE.powervr",
+      "url": "https://gitlab.freedesktop.org/imagination/linux-firmware/-/raw/8a58f81883f7be458daa34e418cc4079f995b279/LICENSE.powervr",
+      "sha256": "1c9aa6bd6703a7ce1cdb879542fa1d8aca115a327bd819b193c971de9c53f402",
+      "bytes": 2190
+    }
+  ]
+}
