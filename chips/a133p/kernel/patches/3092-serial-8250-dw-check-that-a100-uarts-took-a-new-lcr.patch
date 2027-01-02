@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0119-serial-8250_dw-Check-that-A100-UARTs-took-a-new-LCR.patch, GPL-2.0.
 From 6877cbaf6eeb78c3cf7f1f423bcd033690ff12a0 Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Tue, 29 Dec 2026 12:20:51 +0000
 Subject: [PATCH 119/120] serial: 8250_dw: Check that A100 UARTs took a new LCR
 

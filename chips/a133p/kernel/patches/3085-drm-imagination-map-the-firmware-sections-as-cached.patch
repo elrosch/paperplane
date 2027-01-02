@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0103-drm-imagination-Map-the-firmware-sections-as-cached-.patch, GPL-2.0.
 From c9875cece204569616231329a360cca8fd69e4b5 Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 06:06:27 +0100
 Subject: [PATCH 103/104] drm/imagination: Map the firmware sections as cached
  on MIPS

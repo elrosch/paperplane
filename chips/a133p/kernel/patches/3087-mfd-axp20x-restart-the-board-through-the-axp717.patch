@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0111-mfd-axp20x-Restart-the-board-through-the-AXP717.patch, GPL-2.0.
 From d941754adab626f2afa2a2af670b4c32c5ac5591 Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 15:51:34 +0000
 Subject: [PATCH] mfd: axp20x: Restart the board through the AXP717
 

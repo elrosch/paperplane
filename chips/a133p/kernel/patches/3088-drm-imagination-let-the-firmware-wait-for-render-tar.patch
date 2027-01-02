@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0112-drm-imagination-Let-the-firmware-wait-for-render-tar.patch, GPL-2.0.
 From ec85fbd96915e18cfaa4ff1dcd9c5c45390ce63b Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:37:52 +0000
 Subject: [PATCH] drm/imagination: Let the firmware wait for render target data
 

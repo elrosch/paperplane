@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0116-wifi-xradio-Return-errors-from-probe.patch, GPL-2.0.
 From 8d6501d1d48c1b8146db2b636097ff08d4cc23c9 Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 21:25:59 +0000
 Subject: [PATCH] wifi: xradio: Return errors from probe
 

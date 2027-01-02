@@ -1,6 +1,6 @@
 Origin: GetTuh/trimui-a133-mainline-port commit e8ff99cc8cc200892c0fd0ac0e53c2493fc71612, patches/linux/0114-regulator-fan53555-Cache-the-registers.patch, GPL-2.0.
 From 1f852e093444b1e2d2ee17fa4ab24c5caa873969 Mon Sep 17 00:00:00 2001
-From: trimui-a133 fork <noreply@example.invalid>
+From: GetTuh <27581581+GetTuh@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 19:50:22 +0000
 Subject: [PATCH 114/115] regulator: fan53555: Cache the registers
 
