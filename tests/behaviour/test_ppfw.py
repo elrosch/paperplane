@@ -8,6 +8,7 @@ for mount, umount, blockdev, losetup and modprobe that note how they were called
 tested here.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -42,6 +43,7 @@ class Ppfw(unittest.TestCase):
         self.tool("umount", note + 'rm -rf "$1"/*\n')
         self.tool("setro", note)
         self.tool("modprobe", note)
+        self.tool("busybox", 'exec "$@"\n')
         self.tool("losetup", note + '[ "$1" = -f ] && echo /dev/loop0; exit 0\n')
 
     def path(self, rel):
@@ -58,7 +60,7 @@ class Ppfw(unittest.TestCase):
     def ppfw(self):
         env = {"PATH": os.environ["PATH"], "PAPERPLANE_LIB": LIB, "PAPERPLANE_ROOT": self.t, "PPFW_T_DISK": "1",
                "PROC": self.path("proc"), "RUN_DIR": self.path("run/paperplane"), "GAMES_MNT": self.path("mnt/games"),
-               "PPFW_SYS": self.path("sys")}
+               "PPFW_SYS": self.path("sys"), "PAPERPLANE_BUSYBOX": self.path("bin/busybox")}
         for name in ("mount", "umount", "setro", "losetup", "modprobe"):
             env["PPFW_" + name.upper()] = self.path("bin/" + name)
         return subprocess.run(SHELL + [os.path.join(LIB, "ppfw")], env=env, capture_output=True, text=True, timeout=60)
@@ -167,6 +169,54 @@ class Ppfw(unittest.TestCase):
                     os.remove(self.path(rel))
                 shutil.rmtree(self.path("run/ppfw"))
                 shutil.rmtree(self.path("mnt/games/PaperPlane/firmware/x"))
+
+    def test_an_update_file_replaces_older_files_once(self):
+        saved = "mnt/games/PaperPlane/firmware/x"
+        new = dict(FILES)
+        for name in FILES:
+            self.write(f"vendor/lib/firmware/{name}", b"old")
+        self.assertEqual(self.ppfw().returncode, 0)
+        self.assertEqual(self.read(f"{saved}/fw_x.bin"), b"old")
+        for name, data in new.items():
+            self.write(f"vendor/lib/firmware/{name}", data)
+        self.write("mnt/games/dev.awimg", self.image(("rootfs.fex", 4096)))
+        os.remove(self.path("calls"))
+        shutil.rmtree(self.path("run/ppfw"))  # the next boot
+        self.assertEqual(self.ppfw().returncode, 0)
+        self.check_ready("run/ppfw/x", saved)
+        calls = self.calls()
+        self.assertTrue(any(c.startswith("losetup -r -o 4096 ") for c in calls), calls)
+        self.assertFalse(any(c.startswith("setro") for c in calls), calls)  # the internal storage was not asked
+        for gone in (False, True):  # the same file is not read again, and the saved ones stay without it
+            with self.subTest(gone=gone):
+                if gone:
+                    os.remove(self.path("mnt/games/dev.awimg"))
+                shutil.rmtree(self.path("run/ppfw"))
+                self.assertEqual(self.ppfw().returncode, 0)
+                self.check_ready("run/ppfw/x", saved)
+                self.assertEqual(self.calls(), calls)
+        os.makedirs(self.path("mnt/games/PaperPlane/firmware"), exist_ok=True)
+        self.write("mnt/games/PaperPlane/firmware/dev.awimg", self.image(("boot.fex", 1), ("rootfs.fex", 8192)))
+        shutil.rmtree(self.path("run/ppfw"))  # another version of it
+        self.assertEqual(self.ppfw().returncode, 0)
+        self.assertTrue(any(c.startswith("losetup -r -o 8192 ") for c in self.calls()))
+
+    def test_a_bad_update_file_does_not_stop_the_others(self):
+        self.write("mnt/games/dev.awimg", b"PK\3\4" + bytes(4096))
+        for _ in ("the internal storage", "GAMES"):
+            self.assertEqual(self.ppfw().returncode, 0)
+            self.check_ready("run/ppfw/x", "mnt/games/PaperPlane/firmware/x")
+            shutil.rmtree(self.path("run/ppfw"))
+        self.assertEqual(self.read("run/paperplane/firmware.log").count(b"update file not used why=bad_image"), 2)
+
+    def test_the_log_says_which_files(self):
+        self.assertEqual(self.ppfw().returncode, 0)
+        shutil.rmtree(self.path("run/ppfw"))
+        self.assertEqual(self.ppfw().returncode, 0)
+        lines = self.read("run/paperplane/firmware.log").decode().splitlines()
+        sums = " ".join(f"{n}={hashlib.sha256(d).hexdigest()[:12]}" for n, d in FILES.items())
+        self.assertEqual([line.split(" ", 1)[1] for line in lines],
+                         [f"ready from=mmcblk2p5 saved=1 {sums}", f"ready from=games {sums}"])
 
     def test_a_bad_update_file(self):
         self.no_storage()

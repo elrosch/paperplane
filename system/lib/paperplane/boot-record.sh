@@ -750,6 +750,8 @@ compose_txt() {
     # The soak test's own notes for this boot (soaktest, a test kit's image).
     [ -e "$RUN_DIR/soaktest.log" ] && section 'soak test' cat "$RUN_DIR/soaktest.log"
     [ -s "$RUN_DIR/soaktest.err" ] && section 'soak test errors' cat "$RUN_DIR/soaktest.err"
+    # Radio firmware taken from the device itself (ppfw), on the devices that need it: from where, and which files.
+    [ -e "$RUN_DIR/firmware.log" ] && section 'radio firmware' cat "$RUN_DIR/firmware.log"
     section 'wifi status' wifi_status
     section 'wifi log (uptime ms, event), last 64 KiB' wifi_log
     section 'wifi errors, last 8 KiB' wifi_errors
